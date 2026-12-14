@@ -1,0 +1,82 @@
+SQL> @"database\setup\04_archive_log.sql"
+SQL> /*
+SQL>   Name: IYEZE Bruno
+SQL>   Student ID: 20251SEN229
+SQL>   Group: Group I
+SQL>   Project Name: AgroLedger
+SQL>   Script: 04_archive_log.sql
+SQL> */
+SQL> 
+SQL> WHENEVER SQLERROR CONTINUE
+SQL> 
+SQL> -- Archive log mode is controlled at the CDB root level
+SQL> ALTER SESSION SET CONTAINER = CDB$ROOT;
+
+Session altered.
+
+SQL> SHOW CON_NAME;
+
+CON_NAME                                                                                                                                                                                                
+------------------------------                                                                                                                                                                          
+CDB$ROOT                                                                                                                                                                                                
+SQL> 
+SQL> -- 1. Check current archive log mode, log mode, and destination settings
+SQL> ARCHIVE LOG LIST;
+Database log mode              No Archive Mode
+Automatic archival             Disabled
+Archive destination            C:\App\homes\OraDB21Home1\RDBMS
+Oldest online log sequence     1
+Current log sequence           3
+SQL> 
+SQL> SELECT log_mode,
+  2         open_mode,
+  3         database_role,
+  4         force_logging
+  5  FROM v$database;
+
+LOG_MODE     OPEN_MODE            DATABASE_ROLE    FORCE_LOGGING                                                                                                                                        
+------------ -------------------- ---------------- ---------------------------------------                                                                                                              
+NOARCHIVELOG READ WRITE           PRIMARY          NO                                                                                                                                                   
+
+1 row selected.
+
+SQL> 
+SQL> -- 2. Check Fast Recovery Area (FRA) size and usage
+SQL> SELECT name,
+  2         space_limit / 1024 / 1024 AS limit_mb,
+  3         space_used / 1024 / 1024  AS used_mb,
+  4         number_of_files
+  5  FROM v$recovery_file_dest;
+
+no rows selected
+
+SQL> 
+SQL> -- 3. Check archive log destination parameters
+SQL> SELECT dest_id,
+  2         status,
+  3         binding,
+  4         destination
+  5  FROM v$archive_dest
+  6  WHERE destination IS NOT NULL
+  7  ORDER BY dest_id;
+
+   DEST_ID STATUS    BINDING                                                                                                                                                                            
+---------- --------- ---------                                                                                                                                                                          
+DESTINATION                                                                                                                                                                                             
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+         1 VALID     MANDATORY                                                                                                                                                                          
+C:\App\homes\OraDB21Home1\RDBMS                                                                                                                                                                         
+                                                                                                                                                                                                        
+
+1 row selected.
+
+SQL> 
+SQL> -- Optional: If LOG_MODE is NOARCHIVELOG and you need to enable ARCHIVELOG mode,
+SQL> -- run these statements in CDB$ROOT (uncomment only when ready for a brief restart):
+SQL> -- SHUTDOWN IMMEDIATE;
+SQL> -- STARTUP MOUNT;
+SQL> -- ALTER DATABASE ARCHIVELOG;
+SQL> -- ALTER DATABASE OPEN;
+SQL> -- ALTER PLUGGABLE DATABASE ALL OPEN;
+SQL> -- ARCHIVE LOG LIST;
+SQL> SPOOL OFF

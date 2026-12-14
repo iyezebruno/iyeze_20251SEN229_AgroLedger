@@ -1,0 +1,73 @@
+SQL> @"database\ddl\03_indexes.sql"
+SQL> /*
+SQL>   Name: IYEZE Bruno
+SQL>   Student ID: 20251SEN229
+SQL>   Project: AgroLedger (iyeze_20251SEN229_agroLedger)
+SQL>   Container: I_20251SEN229_BRUNO_AGRO_DB
+SQL>   Script: database/ddl/03_indexes.sql
+SQL> */
+SQL> 
+SQL> -- 1. Speeds cooperative joins and protects parent rows during maintenance.
+SQL> CREATE INDEX idx_harvest_delivery_coop_id
+  2      ON harvest_delivery (coop_id)
+  3      TABLESPACE AGRI_IDX;
+
+Index created.
+
+SQL> 
+SQL> -- 2. Speeds member-level harvest lookups and joins.
+SQL> CREATE INDEX idx_harvest_delivery_member_id
+  2      ON harvest_delivery (member_id)
+  3      TABLESPACE AGRI_IDX;
+
+Index created.
+
+SQL> 
+SQL> -- 3. Speeds seasonal filtering and GROUP BY queries on harvest_delivery.
+SQL> CREATE INDEX idx_harvest_delivery_season_code
+  2      ON harvest_delivery (season_code)
+  3      TABLESPACE AGRI_IDX;
+
+Index created.
+
+SQL> 
+SQL> -- 4. Speeds crop joins and harvest quantity/value aggregations.
+SQL> CREATE INDEX idx_harvest_delivery_crop_id
+  2      ON harvest_delivery (crop_id)
+  3      TABLESPACE AGRI_IDX;
+
+Index created.
+
+SQL> 
+SQL> -- 5. Speeds supplier lookups and supports ON DELETE SET NULL on input_item.
+SQL> CREATE INDEX idx_input_item_supplier_id
+  2      ON input_item (supplier_id)
+  3      TABLESPACE AGRI_IDX;
+
+Index created.
+
+SQL> 
+SQL> -- 6. Covers trailing FK input_id on delivery_input since PK starts with delivery_id.
+SQL> CREATE INDEX idx_delivery_input_input_id
+  2      ON delivery_input (input_id)
+  3      TABLESPACE AGRI_IDX;
+
+Index created.
+
+SQL> 
+SQL> -- 7. Composite index for filtering by season and sorting/filtering by harvest_date.
+SQL> CREATE INDEX idx_harvest_delivery_season_date
+  2      ON harvest_delivery (season_code, harvest_date)
+  3      TABLESPACE AGRI_IDX;
+
+Index created.
+
+SQL> 
+SQL> -- 8. Function-based index for case-insensitive cooperative name lookups.
+SQL> CREATE INDEX idx_cooperative_upper_name
+  2      ON cooperative (UPPER(coop_name))
+  3      TABLESPACE AGRI_IDX;
+
+Index created.
+
+SQL> SPOOL OFF

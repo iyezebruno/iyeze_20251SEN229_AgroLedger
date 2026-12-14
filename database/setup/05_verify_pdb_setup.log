@@ -1,0 +1,117 @@
+SQL> @"database\setup\05_verify_pdb_setup.sql"
+SQL> /*
+SQL>   Name: IYEZE Bruno
+SQL>   Student ID: 20251SEN229
+SQL>   Group: Group I
+SQL>   Project Name: AgroLedger
+SQL>   Script: 05_verify_pdb_setup.sql
+SQL> */
+SQL> 
+SQL> WHENEVER SQLERROR CONTINUE
+SQL> 
+SQL> -- 1. Check CDB archive log mode
+SQL> ALTER SESSION SET CONTAINER = CDB$ROOT;
+
+Session altered.
+
+SQL> SELECT log_mode, open_mode
+  2  FROM v$database;
+
+LOG_MODE     OPEN_MODE                                                                                                                                                                                  
+------------ --------------------                                                                                                                                                                       
+NOARCHIVELOG READ WRITE                                                                                                                                                                                 
+
+1 row selected.
+
+SQL> 
+SQL> -- 2. Switch into the AgroLedger PDB and verify status
+SQL> ALTER SESSION SET CONTAINER = i_20251sen229_bruno_agro_db;
+
+Session altered.
+
+SQL> SHOW CON_NAME;
+
+CON_NAME                                                                                                                                                                                                
+------------------------------                                                                                                                                                                          
+I_20251SEN229_BRUNO_AGRO_DB                                                                                                                                                                             
+SQL> 
+SQL> SELECT con_id, name, open_mode
+  2  FROM v$pdbs
+  3  WHERE name = 'I_20251SEN229_BRUNO_AGRO_DB';
+
+    CON_ID NAME                                                                                                                             OPEN_MODE                                                   
+---------- -------------------------------------------------------------------------------------------------------------------------------- ----------                                                  
+         5 I_20251SEN229_BRUNO_AGRO_DB                                                                                                      READ WRITE                                                  
+
+1 row selected.
+
+SQL> 
+SQL> -- 3. Verify BRUNO_ADMIN user and granted roles
+SQL> SELECT username, account_status, default_tablespace, temporary_tablespace
+  2  FROM dba_users
+  3  WHERE username = 'BRUNO_ADMIN';
+
+USERNAME                                                                                                                         ACCOUNT_STATUS                   DEFAULT_TABLESPACE                    
+-------------------------------------------------------------------------------------------------------------------------------- -------------------------------- ------------------------------        
+TEMPORARY_TABLESPACE                                                                                                                                                                                    
+------------------------------                                                                                                                                                                          
+BRUNO_ADMIN                                                                                                                      OPEN                             AGRI_DATA                             
+AGRI_TEMP                                                                                                                                                                                               
+                                                                                                                                                                                                        
+
+1 row selected.
+
+SQL> 
+SQL> SELECT grantee, granted_role
+  2  FROM dba_role_privs
+  3  WHERE grantee = 'BRUNO_ADMIN'
+  4  ORDER BY granted_role;
+
+GRANTEE                                                                                                                                                                                                 
+--------------------------------------------------------------------------------------------------------------------------------                                                                        
+GRANTED_ROLE                                                                                                                                                                                            
+--------------------------------------------------------------------------------------------------------------------------------                                                                        
+BRUNO_ADMIN                                                                                                                                                                                             
+CONNECT                                                                                                                                                                                                 
+                                                                                                                                                                                                        
+BRUNO_ADMIN                                                                                                                                                                                             
+DBA                                                                                                                                                                                                     
+                                                                                                                                                                                                        
+BRUNO_ADMIN                                                                                                                                                                                             
+PDB_DBA                                                                                                                                                                                                 
+                                                                                                                                                                                                        
+BRUNO_ADMIN                                                                                                                                                                                             
+RESOURCE                                                                                                                                                                                                
+                                                                                                                                                                                                        
+
+4 rows selected.
+
+SQL> 
+SQL> -- 4. Verify AgroLedger tablespaces and quotas
+SQL> SELECT tablespace_name, contents, status
+  2  FROM dba_tablespaces
+  3  WHERE tablespace_name IN ('AGRI_DATA', 'AGRI_IDX', 'AGRI_TEMP')
+  4  ORDER BY tablespace_name;
+
+TABLESPACE_NAME                CONTENTS              STATUS                                                                                                                                             
+------------------------------ --------------------- ---------                                                                                                                                          
+AGRI_DATA                      PERMANENT             ONLINE                                                                                                                                             
+AGRI_IDX                       PERMANENT             ONLINE                                                                                                                                             
+AGRI_TEMP                      TEMPORARY             ONLINE                                                                                                                                             
+
+3 rows selected.
+
+SQL> 
+SQL> SELECT tablespace_name, max_bytes
+  2  FROM dba_ts_quotas
+  3  WHERE username = 'BRUNO_ADMIN'
+  4  ORDER BY tablespace_name;
+
+TABLESPACE_NAME                 MAX_BYTES                                                                                                                                                               
+------------------------------ ----------                                                                                                                                                               
+AGRI_DATA                              -1                                                                                                                                                               
+AGRI_IDX                               -1                                                                                                                                                               
+
+2 rows selected.
+
+SQL> SPOOL OFF

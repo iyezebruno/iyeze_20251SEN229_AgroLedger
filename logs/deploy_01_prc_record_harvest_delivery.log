@@ -1,0 +1,123 @@
+SQL> @"plsql\procedures\01_prc_record_harvest_delivery.sql"
+SQL> /*
+SQL>   Name: IYEZE Bruno
+SQL>   Student ID: 20251SEN229
+SQL>   Group: I
+SQL>   Project: AgroLedger (iyeze_20251SEN229_agroLedger)
+SQL>   Container: I_20251SEN229_BRUNO_AGRO_DB
+SQL>   Script: plsql/procedures/01_prc_record_harvest_delivery.sql
+SQL> */
+SQL> 
+SQL> CREATE OR REPLACE PROCEDURE prc_record_harvest_delivery (
+  2      p_coop_id         IN  harvest_delivery.coop_id%TYPE,
+  3      p_member_id       IN  harvest_delivery.member_id%TYPE,
+  4      p_season_code     IN  harvest_delivery.season_code%TYPE,
+  5      p_crop_id         IN  harvest_delivery.crop_id%TYPE,
+  6      p_harvest_qty_kg  IN  harvest_delivery.harvest_qty_kg%TYPE,
+  7      p_quality_grade   IN  harvest_delivery.quality_grade%TYPE DEFAULT 'STANDARD',
+  8      p_harvest_date    IN  harvest_delivery.harvest_date%TYPE  DEFAULT SYSDATE,
+  9      p_out_delivery_id OUT harvest_delivery.delivery_id%TYPE,
+ 10      p_out_value_rwf   OUT NUMBER
+ 11  ) IS
+ 12      v_count          NUMBER;
+ 13      v_clean_grade    harvest_delivery.quality_grade%TYPE;
+ 14      e_invalid_qty    EXCEPTION;
+ 15      e_invalid_grade  EXCEPTION;
+ 16      e_missing_parent EXCEPTION;
+ 17      v_err_detail     VARCHAR2(200);
+ 18  BEGIN
+ 19      SAVEPOINT sp_before_record_delivery;
+ 20  
+ 21      IF p_harvest_qty_kg IS NULL OR p_harvest_qty_kg <= 0 THEN
+ 22          RAISE e_invalid_qty;
+ 23      END IF;
+ 24  
+ 25      v_clean_grade := UPPER(TRIM(NVL(p_quality_grade, 'STANDARD')));
+ 26      IF v_clean_grade NOT IN ('GRADE_A', 'GRADE_B', 'STANDARD', 'REJECTED') THEN
+ 27          RAISE e_invalid_grade;
+ 28      END IF;
+ 29  
+ 30      SELECT COUNT(*) INTO v_count FROM cooperative WHERE coop_id = p_coop_id;
+ 31      IF v_count = 0 THEN
+ 32          v_err_detail := 'Cooperative not found for coop_id ' || NVL(TO_CHAR(p_coop_id), 'NULL');
+ 33          RAISE e_missing_parent;
+ 34      END IF;
+ 35  
+ 36      SELECT COUNT(*) INTO v_count FROM member WHERE member_id = p_member_id;
+ 37      IF v_count = 0 THEN
+ 38          v_err_detail := 'Member not found for member_id ' || NVL(TO_CHAR(p_member_id), 'NULL');
+ 39          RAISE e_missing_parent;
+ 40      END IF;
+ 41  
+ 42      SELECT COUNT(*) INTO v_count FROM season WHERE season_code = p_season_code;
+ 43      IF v_count = 0 THEN
+ 44          v_err_detail := 'Season not found for season_code ' || NVL(p_season_code, 'NULL');
+ 45          RAISE e_missing_parent;
+ 46      END IF;
+ 47  
+ 48      SELECT COUNT(*) INTO v_count FROM crop WHERE crop_id = p_crop_id;
+ 49      IF v_count = 0 THEN
+ 50          v_err_detail := 'Crop not found for crop_id ' || NVL(TO_CHAR(p_crop_id), 'NULL');
+ 51          RAISE e_missing_parent;
+ 52      END IF;
+ 53  
+ 54      p_out_value_rwf := fnc_calc_delivery_value(p_harvest_qty_kg, p_crop_id);
+ 55  
+ 56      INSERT INTO harvest_delivery (
+ 57          coop_id,
+ 58          member_id,
+ 59          season_code,
+ 60          crop_id,
+ 61          harvest_date,
+ 62          harvest_qty_kg,
+ 63          quality_grade
+ 64      ) VALUES (
+ 65          p_coop_id,
+ 66          p_member_id,
+ 67          p_season_code,
+ 68          p_crop_id,
+ 69          NVL(p_harvest_date, SYSDATE),
+ 70          p_harvest_qty_kg,
+ 71          v_clean_grade
+ 72      )
+ 73      RETURNING delivery_id INTO p_out_delivery_id;
+ 74  
+ 75  EXCEPTION
+ 76      WHEN e_invalid_qty THEN
+ 77          ROLLBACK TO sp_before_record_delivery;
+ 78          RAISE_APPLICATION_ERROR(
+ 79              -20101,
+ 80              'Invalid harvest quantity: harvest_qty_kg must be greater than 0.'
+ 81          );
+ 82      WHEN e_invalid_grade THEN
+ 83          ROLLBACK TO sp_before_record_delivery;
+ 84          RAISE_APPLICATION_ERROR(
+ 85              -20102,
+ 86              'Invalid quality grade: allowed values are GRADE_A, GRADE_B, STANDARD, REJECTED.'
+ 87          );
+ 88      WHEN e_missing_parent THEN
+ 89          ROLLBACK TO sp_before_record_delivery;
+ 90          RAISE_APPLICATION_ERROR(
+ 91              -20103,
+ 92              'Foreign key validation failed: ' || v_err_detail || '.'
+ 93          );
+ 94      WHEN VALUE_ERROR THEN
+ 95          ROLLBACK TO sp_before_record_delivery;
+ 96          RAISE_APPLICATION_ERROR(
+ 97              -20104,
+ 98              'Numeric or data conversion error in prc_record_harvest_delivery.'
+ 99          );
+100      WHEN OTHERS THEN
+101          ROLLBACK TO sp_before_record_delivery;
+102          RAISE_APPLICATION_ERROR(
+103              -20199,
+104              'Unexpected error in prc_record_harvest_delivery: ' || SQLERRM
+105          );
+106  END prc_record_harvest_delivery;
+107  /
+
+Procedure created.
+
+SQL> SHOW ERRORS PROCEDURE prc_record_harvest_delivery;
+No errors.
+SQL> SPOOL OFF

@@ -1,0 +1,111 @@
+SQL> @"plsql\procedures\04_prc_close_season_summary.sql"
+SQL> /*
+SQL>   Name: IYEZE Bruno
+SQL>   Student ID: 20251SEN229
+SQL>   Group: I
+SQL>   Project: AgroLedger (iyeze_20251SEN229_agroLedger)
+SQL>   Container: I_20251SEN229_BRUNO_AGRO_DB
+SQL>   Script: plsql/procedures/04_prc_close_season_summary.sql
+SQL> */
+SQL> 
+SQL> CREATE OR REPLACE PROCEDURE prc_close_season_summary (
+  2      p_season_code        IN  season.season_code%TYPE,
+  3      p_loss_pct           IN  NUMBER DEFAULT 5,
+  4      p_out_delivery_count OUT NUMBER,
+  5      p_out_gross_qty_kg   OUT NUMBER,
+  6      p_out_net_qty_kg     OUT NUMBER,
+  7      p_out_gross_val_rwf  OUT NUMBER
+  8  ) IS
+  9      v_season_count    NUMBER;
+ 10      v_row_gross_kg    harvest_delivery.harvest_qty_kg%TYPE;
+ 11      v_row_crop_id     harvest_delivery.crop_id%TYPE;
+ 12      e_missing_season  EXCEPTION;
+ 13      e_invalid_loss    EXCEPTION;
+ 14  
+ 15      CURSOR c_season_deliveries IS
+ 16          SELECT harvest_qty_kg,
+ 17                 crop_id
+ 18          FROM   harvest_delivery
+ 19          WHERE  season_code = p_season_code;
+ 20  BEGIN
+ 21      IF p_season_code IS NULL OR TRIM(p_season_code) IS NULL THEN
+ 22          RAISE e_missing_season;
+ 23      END IF;
+ 24  
+ 25      IF p_loss_pct IS NULL OR p_loss_pct < 0 OR p_loss_pct >= 100 THEN
+ 26          RAISE e_invalid_loss;
+ 27      END IF;
+ 28  
+ 29      SELECT COUNT(*)
+ 30      INTO   v_season_count
+ 31      FROM   season
+ 32      WHERE  season_code = TRIM(p_season_code);
+ 33  
+ 34      IF v_season_count = 0 THEN
+ 35          RAISE e_missing_season;
+ 36      END IF;
+ 37  
+ 38      p_out_delivery_count := 0;
+ 39      p_out_gross_qty_kg   := 0;
+ 40      p_out_net_qty_kg     := 0;
+ 41      p_out_gross_val_rwf  := 0;
+ 42  
+ 43      OPEN c_season_deliveries;
+ 44      LOOP
+ 45          FETCH c_season_deliveries
+ 46          INTO  v_row_gross_kg,
+ 47                v_row_crop_id;
+ 48          EXIT WHEN c_season_deliveries%NOTFOUND;
+ 49  
+ 50          p_out_delivery_count := p_out_delivery_count + 1;
+ 51          p_out_gross_qty_kg   := p_out_gross_qty_kg + NVL(v_row_gross_kg, 0);
+ 52          p_out_net_qty_kg     := p_out_net_qty_kg + fnc_calc_net_yield(NVL(v_row_gross_kg, 0), p_loss_pct);
+ 53          p_out_gross_val_rwf  := p_out_gross_val_rwf + fnc_calc_delivery_value(NVL(v_row_gross_kg, 0), v_row_crop_id);
+ 54      END LOOP;
+ 55      CLOSE c_season_deliveries;
+ 56  
+ 57      p_out_gross_qty_kg  := ROUND(p_out_gross_qty_kg, 2);
+ 58      p_out_net_qty_kg    := ROUND(p_out_net_qty_kg, 2);
+ 59      p_out_gross_val_rwf := ROUND(p_out_gross_val_rwf, 2);
+ 60  
+ 61  EXCEPTION
+ 62      WHEN e_missing_season THEN
+ 63          IF c_season_deliveries%ISOPEN THEN
+ 64              CLOSE c_season_deliveries;
+ 65          END IF;
+ 66          RAISE_APPLICATION_ERROR(
+ 67              -20131,
+ 68              'Season not found or invalid season_code: ' || NVL(p_season_code, 'NULL') || '.'
+ 69          );
+ 70      WHEN e_invalid_loss THEN
+ 71          IF c_season_deliveries%ISOPEN THEN
+ 72              CLOSE c_season_deliveries;
+ 73          END IF;
+ 74          RAISE_APPLICATION_ERROR(
+ 75              -20132,
+ 76              'Invalid loss percentage: p_loss_pct must be between 0 (inclusive) and 100 (exclusive).'
+ 77          );
+ 78      WHEN VALUE_ERROR THEN
+ 79          IF c_season_deliveries%ISOPEN THEN
+ 80              CLOSE c_season_deliveries;
+ 81          END IF;
+ 82          RAISE_APPLICATION_ERROR(
+ 83              -20133,
+ 84              'Numeric or data conversion error in prc_close_season_summary.'
+ 85          );
+ 86      WHEN OTHERS THEN
+ 87          IF c_season_deliveries%ISOPEN THEN
+ 88              CLOSE c_season_deliveries;
+ 89          END IF;
+ 90          RAISE_APPLICATION_ERROR(
+ 91              -20199,
+ 92              'Unexpected error in prc_close_season_summary: ' || SQLERRM
+ 93          );
+ 94  END prc_close_season_summary;
+ 95  /
+
+Procedure created.
+
+SQL> SHOW ERRORS PROCEDURE prc_close_season_summary;
+No errors.
+SQL> SPOOL OFF

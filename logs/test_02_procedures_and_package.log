@@ -1,0 +1,112 @@
+SQL> @"database\tests\02_test_procedures_and_package.sql"
+SQL> /*
+SQL>   Name: IYEZE Bruno
+SQL>   Student ID: 20251SEN229
+SQL>   Group: I
+SQL>   Project: AgroLedger (iyeze_20251SEN229_agroLedger)
+SQL>   Container: I_20251SEN229_BRUNO_AGRO_DB
+SQL>   Script: tests/02_test_procedures_and_package.sql
+SQL> */
+SQL> 
+SQL> SET SERVEROUTPUT ON;
+SQL> PROMPT === 02. Testing Procedures and pkg_agroledger ===
+=== 02. Testing Procedures and pkg_agroledger ===
+SQL> 
+SQL> DECLARE
+  2      v_coop_id       pkg_agroledger.t_coop_id;
+  3      v_member_id     pkg_agroledger.t_member_id;
+  4      v_crop_id       pkg_agroledger.t_crop_id;
+  5      v_input_id      pkg_agroledger.t_input_id;
+  6      v_delivery_id   pkg_agroledger.t_delivery_id;
+  7      v_val_rwf       NUMBER;
+  8      v_total_applied pkg_agroledger.t_applied_qty;
+  9      v_intensity     NUMBER;
+ 10      v_prev_grade    pkg_agroledger.t_quality_grade;
+ 11      v_net_qty       NUMBER;
+ 12      v_deliv_cnt     NUMBER;
+ 13      v_gross_kg      NUMBER;
+ 14      v_gross_val     NUMBER;
+ 15  BEGIN
+ 16      MERGE INTO season s
+ 17      USING (SELECT '2026A_TEST' AS season_code, 'Test Season 2026 A' AS season_name FROM dual) src
+ 18      ON (s.season_code = src.season_code)
+ 19      WHEN NOT MATCHED THEN INSERT (season_code, season_name) VALUES (src.season_code, src.season_name);
+ 20  
+ 21      SELECT MIN(coop_id)   INTO v_coop_id   FROM cooperative;
+ 22      SELECT MIN(member_id) INTO v_member_id FROM member;
+ 23      SELECT MIN(crop_id)   INTO v_crop_id   FROM crop;
+ 24      SELECT MIN(input_id)  INTO v_input_id  FROM input_item;
+ 25  
+ 26      -- Record harvest delivery via package
+ 27      pkg_agroledger.record_harvest_delivery(
+ 28          p_coop_id         => v_coop_id,
+ 29          p_member_id       => v_member_id,
+ 30          p_season_code     => '2026A_TEST',
+ 31          p_crop_id         => v_crop_id,
+ 32          p_harvest_qty_kg  => 150,
+ 33          p_quality_grade   => 'STANDARD',
+ 34          p_out_delivery_id => v_delivery_id,
+ 35          p_out_value_rwf   => v_val_rwf
+ 36      );
+ 37      DBMS_OUTPUT.PUT_LINE('PASS record_harvest_delivery id=' || v_delivery_id || ', val_rwf=' || v_val_rwf);
+ 38  
+ 39      -- Attach input if input_item rows exist
+ 40      IF v_input_id IS NOT NULL THEN
+ 41          pkg_agroledger.attach_delivery_input(
+ 42              p_delivery_id       => v_delivery_id,
+ 43              p_input_id          => v_input_id,
+ 44              p_applied_qty_kg    => 7.5,
+ 45              p_out_total_applied => v_total_applied,
+ 46              p_out_intensity     => v_intensity
+ 47          );
+ 48          DBMS_OUTPUT.PUT_LINE('PASS attach_delivery_input applied=' || v_total_applied || ', intensity=' || v_intensity);
+ 49      END IF;
+ 50  
+ 51      -- Update grade and check net yield
+ 52      pkg_agroledger.update_delivery_grade(
+ 53          p_delivery_id    => v_delivery_id,
+ 54          p_new_grade      => 'GRADE_A',
+ 55          p_out_prev_grade => v_prev_grade,
+ 56          p_out_net_qty_kg => v_net_qty
+ 57      );
+ 58      DBMS_OUTPUT.PUT_LINE('PASS update_delivery_grade prev=' || v_prev_grade || ', net_kg=' || v_net_qty);
+ 59  
+ 60      -- Close season summary
+ 61      pkg_agroledger.close_season_summary(
+ 62          p_season_code        => '2026A_TEST',
+ 63          p_out_delivery_count => v_deliv_cnt,
+ 64          p_out_gross_qty_kg   => v_gross_kg,
+ 65          p_out_net_qty_kg     => v_net_qty,
+ 66          p_out_gross_val_rwf  => v_gross_val
+ 67      );
+ 68      DBMS_OUTPUT.PUT_LINE('PASS close_season_summary cnt=' || v_deliv_cnt || ', gross_kg=' || v_gross_kg || ', val_rwf=' || v_gross_val);
+ 69  
+ 70      -- Invalid grade error check
+ 71      BEGIN
+ 72          pkg_agroledger.update_delivery_grade(
+ 73              p_delivery_id    => v_delivery_id,
+ 74              p_new_grade      => 'INVALID_GRADE',
+ 75              p_out_prev_grade => v_prev_grade,
+ 76              p_out_net_qty_kg => v_net_qty
+ 77          );
+ 78      EXCEPTION
+ 79          WHEN OTHERS THEN
+ 80              DBMS_OUTPUT.PUT_LINE('PASS invalid grade caught SQLCODE=' || SQLCODE);
+ 81      END;
+ 82  END;
+ 83  /
+PASS record_harvest_delivery id=521, val_rwf=102000                                                                                                                                                     
+PASS attach_delivery_input applied=7.5, intensity=.05                                                                                                                                                   
+PASS update_delivery_grade prev=STANDARD, net_kg=142.5                                                                                                                                                  
+PASS close_season_summary cnt=1, gross_kg=150, val_rwf=102000                                                                                                                                           
+PASS invalid grade caught SQLCODE=-20212                                                                                                                                                                
+
+PL/SQL procedure successfully completed.
+
+SQL> ROLLBACK;
+
+Rollback complete.
+
+SQL> PROMPT === Test rows rolled back cleanly ===
+=== Test rows rolled back cleanly ===
+SQL> SPOOL OFF

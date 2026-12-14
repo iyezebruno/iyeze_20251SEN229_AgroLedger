@@ -1,0 +1,66 @@
+SQL> @"database\ddl\04_views.sql"
+SQL> /*
+SQL>   Name: IYEZE Bruno
+SQL>   Student ID: 20251SEN229
+SQL>   Project: AgroLedger (iyeze_20251SEN229_agroLedger)
+SQL>   Container: I_20251SEN229_BRUNO_AGRO_DB
+SQL>   Script: database/ddl/04_views.sql
+SQL> */
+SQL> 
+SQL> -- 1. Multi-table reporting view for harvest deliveries
+SQL> CREATE OR REPLACE VIEW vw_delivery_report AS
+  2  SELECT
+  3      hd.delivery_id,
+  4      hd.harvest_date,
+  5      c.coop_name,
+  6      c.district,
+  7      c.sector,
+  8      m.member_alias,
+  9      s.season_code,
+ 10      s.season_name,
+ 11      cr.crop_name,
+ 12      cr.crop_category,
+ 13      hd.harvest_qty_kg,
+ 14      cr.unit_price_rwf,
+ 15      (NVL(hd.harvest_qty_kg, 0) * cr.unit_price_rwf) AS estimated_value_rwf,
+ 16      hd.quality_grade
+ 17  FROM harvest_delivery hd
+ 18  JOIN cooperative c ON hd.coop_id = c.coop_id
+ 19  JOIN member m      ON hd.member_id = m.member_id
+ 20  JOIN season s      ON hd.season_code = s.season_code
+ 21  JOIN crop cr       ON hd.crop_id = cr.crop_id;
+
+View created.
+
+SQL> 
+SQL> -- 2. Summary view using GROUP BY for seasonal crop performance
+SQL> CREATE OR REPLACE VIEW vw_season_crop_summary AS
+  2  SELECT
+  3      s.season_code,
+  4      s.season_name,
+  5      cr.crop_name,
+  6      cr.crop_category,
+  7      COUNT(hd.delivery_id)                             AS delivery_count,
+  8      SUM(NVL(hd.harvest_qty_kg, 0))                    AS total_harvest_kg,
+  9      SUM(NVL(hd.harvest_qty_kg, 0) * cr.unit_price_rwf) AS total_value_rwf
+ 10  FROM harvest_delivery hd
+ 11  JOIN season s ON hd.season_code = s.season_code
+ 12  JOIN crop cr  ON hd.crop_id = cr.crop_id
+ 13  GROUP BY s.season_code, s.season_name, cr.crop_name, cr.crop_category;
+
+View created.
+
+SQL> 
+SQL> -- 3. Read-only view protecting reference crop catalog data
+SQL> CREATE OR REPLACE VIEW vw_crop_catalog_ro AS
+  2  SELECT
+  3      crop_id,
+  4      crop_name,
+  5      crop_category,
+  6      unit_price_rwf
+  7  FROM crop
+  8  WITH READ ONLY;
+
+View created.
+
+SQL> SPOOL OFF

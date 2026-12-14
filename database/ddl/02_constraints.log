@@ -1,0 +1,190 @@
+SQL> @"database\ddl\02_constraints.sql"
+SQL> /*
+SQL>   Name: IYEZE Bruno
+SQL>   Student ID: 20251SEN229
+SQL>   Project: AgroLedger (iyeze_20251SEN229_agroLedger)
+SQL>   Container: I_20251SEN229_BRUNO_AGRO_DB
+SQL>   Script: database/ddl/02_constraints.sql
+SQL> */
+SQL> 
+SQL> -- PRIMARY KEYS
+SQL> ALTER TABLE cooperative
+  2      ADD CONSTRAINT pk_cooperative PRIMARY KEY (coop_id) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE member
+  2      ADD CONSTRAINT pk_member PRIMARY KEY (member_id) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE season
+  2      ADD CONSTRAINT pk_season PRIMARY KEY (season_code) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE crop
+  2      ADD CONSTRAINT pk_crop PRIMARY KEY (crop_id) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE supplier
+  2      ADD CONSTRAINT pk_supplier PRIMARY KEY (supplier_id) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE input_item
+  2      ADD CONSTRAINT pk_input_item PRIMARY KEY (input_id) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE harvest_delivery
+  2      ADD CONSTRAINT pk_harvest_delivery PRIMARY KEY (delivery_id) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE delivery_input
+  2      ADD CONSTRAINT pk_delivery_input PRIMARY KEY (delivery_id, input_id) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> -- UNIQUE CONSTRAINTS
+SQL> ALTER TABLE cooperative
+  2      ADD CONSTRAINT uq_cooperative_coop_name UNIQUE (coop_name) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE member
+  2      ADD CONSTRAINT uq_member_member_alias UNIQUE (member_alias) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE season
+  2      ADD CONSTRAINT uq_season_season_name UNIQUE (season_name) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE crop
+  2      ADD CONSTRAINT uq_crop_crop_name UNIQUE (crop_name) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE supplier
+  2      ADD CONSTRAINT uq_supplier_supplier_name UNIQUE (supplier_name) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE input_item
+  2      ADD CONSTRAINT uq_input_item_input_name UNIQUE (input_name) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> -- CHECK CONSTRAINTS
+SQL> ALTER TABLE member
+  2      ADD CONSTRAINT ck_member_member_gender
+  3      CHECK (member_gender IS NULL OR UPPER(member_gender) IN ('M', 'F', 'MALE', 'FEMALE', 'OTHER')) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE crop
+  2      ADD CONSTRAINT ck_crop_crop_category
+  3      CHECK (UPPER(crop_category) IN ('GRAIN', 'LEGUME', 'TUBER', 'VEGETABLE', 'FRUIT', 'OTHER')) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE crop
+  2      ADD CONSTRAINT ck_crop_unit_price_rwf
+  3      CHECK (unit_price_rwf > 0) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE harvest_delivery
+  2      ADD CONSTRAINT ck_harvest_delivery_harvest_qty_kg
+  3      CHECK (harvest_qty_kg IS NULL OR harvest_qty_kg > 0) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE harvest_delivery
+  2      ADD CONSTRAINT ck_harvest_delivery_quality_grade
+  3      CHECK (quality_grade IS NULL OR UPPER(quality_grade) IN ('GRADE_A', 'GRADE_B', 'GRADE_C', 'STANDARD')) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE delivery_input
+  2      ADD CONSTRAINT ck_delivery_input_applied_qty_kg
+  3      CHECK (applied_qty_kg > 0) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> -- FOREIGN KEYS
+SQL> ALTER TABLE input_item
+  2      ADD CONSTRAINT fk_input_item_supplier
+  3      FOREIGN KEY (supplier_id) REFERENCES supplier (supplier_id)
+  4      ON DELETE SET NULL ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE harvest_delivery
+  2      ADD CONSTRAINT fk_harvest_delivery_coop
+  3      FOREIGN KEY (coop_id) REFERENCES cooperative (coop_id) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE harvest_delivery
+  2      ADD CONSTRAINT fk_harvest_delivery_member
+  3      FOREIGN KEY (member_id) REFERENCES member (member_id) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE harvest_delivery
+  2      ADD CONSTRAINT fk_harvest_delivery_season
+  3      FOREIGN KEY (season_code) REFERENCES season (season_code) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE harvest_delivery
+  2      ADD CONSTRAINT fk_harvest_delivery_crop
+  3      FOREIGN KEY (crop_id) REFERENCES crop (crop_id) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE delivery_input
+  2      ADD CONSTRAINT fk_delivery_input_delivery
+  3      FOREIGN KEY (delivery_id) REFERENCES harvest_delivery (delivery_id)
+  4      ON DELETE CASCADE ENABLE VALIDATE;
+
+Table altered.
+
+SQL> 
+SQL> ALTER TABLE delivery_input
+  2      ADD CONSTRAINT fk_delivery_input_input
+  3      FOREIGN KEY (input_id) REFERENCES input_item (input_id) ENABLE VALIDATE;
+
+Table altered.
+
+SQL> SPOOL OFF

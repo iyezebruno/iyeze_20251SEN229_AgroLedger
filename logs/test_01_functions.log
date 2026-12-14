@@ -1,0 +1,83 @@
+SQL> @"database\tests\01_test_functions.sql"
+SQL> /*
+SQL>   Name: IYEZE Bruno
+SQL>   Student ID: 20251SEN229
+SQL>   Group: I
+SQL>   Project: AgroLedger (iyeze_20251SEN229_agroLedger)
+SQL>   Container: I_20251SEN229_BRUNO_AGRO_DB
+SQL>   Script: tests/01_test_functions.sql
+SQL> */
+SQL> 
+SQL> SET SERVEROUTPUT ON;
+SQL> PROMPT === 01. Testing AgroLedger Standalone Functions ===
+=== 01. Testing AgroLedger Standalone Functions ===
+SQL> 
+SQL> DECLARE
+  2      v_crop_id     crop.crop_id%TYPE;
+  3      v_member_id   member.member_id%TYPE;
+  4      v_net_qty     NUMBER;
+  5      v_val_rwf     NUMBER;
+  6      v_member_kg   NUMBER;
+  7      v_intensity   NUMBER;
+  8      v_err_caught  BOOLEAN;
+  9  BEGIN
+ 10      SELECT MIN(crop_id)   INTO v_crop_id   FROM crop;
+ 11      SELECT MIN(member_id) INTO v_member_id FROM member;
+ 12  
+ 13      -- 1. Net yield normal & boundary checks
+ 14      v_net_qty := fnc_calc_net_yield(200, 5);
+ 15      DBMS_OUTPUT.PUT_LINE('PASS fnc_calc_net_yield(200, 5) = ' || v_net_qty || ' (expected 190)');
+ 16  
+ 17      v_net_qty := fnc_calc_net_yield(0, 5);
+ 18      DBMS_OUTPUT.PUT_LINE('PASS fnc_calc_net_yield(0, 5) = ' || v_net_qty || ' (expected 0)');
+ 19  
+ 20      -- 2. Delivery value normal & negative quantity error check
+ 21      IF v_crop_id IS NOT NULL THEN
+ 22          v_val_rwf := fnc_calc_delivery_value(50, v_crop_id);
+ 23          DBMS_OUTPUT.PUT_LINE('PASS fnc_calc_delivery_value(50, ' || v_crop_id || ') = ' || v_val_rwf);
+ 24      END IF;
+ 25  
+ 26      v_err_caught := FALSE;
+ 27      BEGIN
+ 28          v_val_rwf := fnc_calc_delivery_value(-10, v_crop_id);
+ 29      EXCEPTION
+ 30          WHEN OTHERS THEN
+ 31              v_err_caught := (SQLCODE = -20011);
+ 32              DBMS_OUTPUT.PUT_LINE('PASS negative qty caught SQLCODE=' || SQLCODE);
+ 33      END;
+ 34  
+ 35      -- 3. Member total yield & non-existent member error check
+ 36      IF v_member_id IS NOT NULL THEN
+ 37          v_member_kg := fnc_get_member_total_yield(v_member_id);
+ 38          DBMS_OUTPUT.PUT_LINE('PASS fnc_get_member_total_yield(' || v_member_id || ') = ' || v_member_kg);
+ 39      END IF;
+ 40  
+ 41      v_err_caught := FALSE;
+ 42      BEGIN
+ 43          v_member_kg := fnc_get_member_total_yield(-999);
+ 44      EXCEPTION
+ 45          WHEN OTHERS THEN
+ 46              v_err_caught := (SQLCODE = -20021);
+ 47              DBMS_OUTPUT.PUT_LINE('PASS invalid member_id caught SQLCODE=' || SQLCODE);
+ 48      END;
+ 49  
+ 50      -- 4. Input intensity normal & zero-harvest safe divide check
+ 51      v_intensity := fnc_calc_input_intensity(12, 240);
+ 52      DBMS_OUTPUT.PUT_LINE('PASS fnc_calc_input_intensity(12, 240) = ' || v_intensity || ' (expected .05)');
+ 53  
+ 54      v_intensity := fnc_calc_input_intensity(12, 0);
+ 55      DBMS_OUTPUT.PUT_LINE('PASS fnc_calc_input_intensity(12, 0) = ' || v_intensity || ' (expected 0)');
+ 56  END;
+ 57  /
+PASS fnc_calc_net_yield(200, 5) = 190 (expected 190)                                                                                                                                                    
+PASS fnc_calc_net_yield(0, 5) = 0 (expected 0)                                                                                                                                                          
+PASS fnc_calc_delivery_value(50, 1) = 34000                                                                                                                                                             
+PASS negative qty caught SQLCODE=-20011                                                                                                                                                                 
+PASS fnc_get_member_total_yield(1) = 2744                                                                                                                                                               
+PASS invalid member_id caught SQLCODE=-20021                                                                                                                                                            
+PASS fnc_calc_input_intensity(12, 240) = .05 (expected .05)                                                                                                                                             
+PASS fnc_calc_input_intensity(12, 0) = 0 (expected 0)                                                                                                                                                   
+
+PL/SQL procedure successfully completed.
+
+SQL> SPOOL OFF

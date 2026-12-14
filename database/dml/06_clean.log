@@ -1,0 +1,74 @@
+SQL> @"database\dml\06_clean.sql"
+SQL> /*
+SQL>   Name: IYEZE Bruno
+SQL>   Student ID: 20251SEN229
+SQL>   Project: AgroLedger (iyeze_20251SEN229_agroLedger)
+SQL>   Container: I_20251SEN229_BRUNO_AGRO_DB
+SQL>   Script: database/dml/06_clean.sql
+SQL> */
+SQL> 
+SQL> SET DEFINE OFF
+SQL> SET SERVEROUTPUT ON SIZE UNLIMITED;
+SQL> 
+SQL> DECLARE
+  2      v_rows NUMBER;
+  3  BEGIN
+  4      -- Step 1: Trim leading/trailing whitespace on text fields
+  5      UPDATE stg_harvest_data
+  6      SET coop_name           = TRIM(coop_name),
+  7          district            = TRIM(district),
+  8          sector              = TRIM(sector),
+  9          member_alias        = TRIM(member_alias),
+ 10          member_phone_masked = TRIM(member_phone_masked),
+ 11          member_gender       = UPPER(TRIM(member_gender)),
+ 12          season_code         = UPPER(TRIM(season_code)),
+ 13          season_name         = TRIM(season_name),
+ 14          crop_name           = TRIM(crop_name),
+ 15          crop_category       = UPPER(TRIM(crop_category)),
+ 16          quality_grade       = REPLACE(UPPER(TRIM(quality_grade)), ' ', '_'),
+ 17          supplier_name       = TRIM(supplier_name),
+ 18          input_name          = TRIM(input_name);
+ 19      v_rows := SQL%ROWCOUNT;
+ 20      DBMS_OUTPUT.PUT_LINE('Step 1 (Trim & standardize text/code casing): ' || v_rows || ' rows updated');
+ 21  
+ 22      -- Step 2: Normalize missing or non-standard quality grades to STANDARD
+ 23      UPDATE stg_harvest_data
+ 24      SET quality_grade = 'STANDARD'
+ 25      WHERE quality_grade IS NULL
+ 26         OR quality_grade NOT IN ('GRADE_A', 'GRADE_B', 'GRADE_C', 'STANDARD');
+ 27      v_rows := SQL%ROWCOUNT;
+ 28      DBMS_OUTPUT.PUT_LINE('Step 2 (Normalize quality_grade to STANDARD): ' || v_rows || ' rows updated');
+ 29  
+ 30      -- Step 3: Normalize missing/invalid gender values to NULL
+ 31      UPDATE stg_harvest_data
+ 32      SET member_gender = NULL
+ 33      WHERE member_gender IS NOT NULL
+ 34        AND member_gender NOT IN ('M', 'F', 'MALE', 'FEMALE', 'OTHER');
+ 35      v_rows := SQL%ROWCOUNT;
+ 36      DBMS_OUTPUT.PUT_LINE('Step 3 (Clear invalid member_gender values): ' || v_rows || ' rows updated');
+ 37  
+ 38      -- Step 4: Normalize crop_category values to allowed categories
+ 39      UPDATE stg_harvest_data
+ 40      SET crop_category = CASE
+ 41          WHEN crop_category IN ('GRAIN', 'GRAINS', 'CEREAL', 'CEREALS') THEN 'GRAIN'
+ 42          WHEN crop_category IN ('LEGUME', 'LEGUMES', 'BEAN', 'BEANS') THEN 'LEGUME'
+ 43          WHEN crop_category IN ('TUBER', 'TUBERS', 'ROOT') THEN 'TUBER'
+ 44          WHEN crop_category IN ('VEGETABLE', 'VEGETABLES') THEN 'VEGETABLE'
+ 45          WHEN crop_category IN ('FRUIT', 'FRUITS') THEN 'FRUIT'
+ 46          ELSE 'OTHER'
+ 47      END
+ 48      WHERE crop_category IS NOT NULL;
+ 49      v_rows := SQL%ROWCOUNT;
+ 50      DBMS_OUTPUT.PUT_LINE('Step 4 (Standardize crop_category): ' || v_rows || ' rows updated');
+ 51  
+ 52      COMMIT;
+ 53  END;
+ 54  /
+Step 1 (Trim & standardize text/code casing): 520 rows updated                                                                                                                                          
+Step 2 (Normalize quality_grade to STANDARD): 111 rows updated                                                                                                                                          
+Step 3 (Clear invalid member_gender values): 0 rows updated                                                                                                                                             
+Step 4 (Standardize crop_category): 520 rows updated                                                                                                                                                    
+
+PL/SQL procedure successfully completed.
+
+SQL> SPOOL OFF

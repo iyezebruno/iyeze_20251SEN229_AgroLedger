@@ -1,0 +1,69 @@
+SQL> @"plsql\functions\03_fnc_get_member_total_yield.sql"
+SQL> /*
+SQL>   Name: IYEZE Bruno
+SQL>   Student ID: 20251SEN229
+SQL>   Group: I
+SQL>   Project: AgroLedger (iyeze_20251SEN229_agroLedger)
+SQL>   Container: I_20251SEN229_BRUNO_AGRO_DB
+SQL>   Script: plsql/functions/03_fnc_get_member_total_yield.sql
+SQL> */
+SQL> 
+SQL> CREATE OR REPLACE FUNCTION fnc_get_member_total_yield (
+  2      p_member_id   IN member.member_id%TYPE,
+  3      p_season_code IN season.season_code%TYPE DEFAULT NULL
+  4  ) RETURN NUMBER IS
+  5      v_member_count NUMBER;
+  6      v_total_kg     NUMBER(14, 2);
+  7      e_invalid_member EXCEPTION;
+  8  BEGIN
+  9      IF p_member_id IS NULL OR p_member_id <= 0 THEN
+ 10          RAISE e_invalid_member;
+ 11      END IF;
+ 12  
+ 13      SELECT COUNT(*)
+ 14      INTO   v_member_count
+ 15      FROM   member
+ 16      WHERE  member_id = p_member_id;
+ 17  
+ 18      IF v_member_count = 0 THEN
+ 19          RAISE e_invalid_member;
+ 20      END IF;
+ 21  
+ 22      IF p_season_code IS NULL THEN
+ 23          SELECT NVL(SUM(harvest_qty_kg), 0)
+ 24          INTO   v_total_kg
+ 25          FROM   harvest_delivery
+ 26          WHERE  member_id = p_member_id;
+ 27      ELSE
+ 28          SELECT NVL(SUM(harvest_qty_kg), 0)
+ 29          INTO   v_total_kg
+ 30          FROM   harvest_delivery
+ 31          WHERE  member_id = p_member_id
+ 32            AND  season_code = p_season_code;
+ 33      END IF;
+ 34  
+ 35      RETURN ROUND(v_total_kg, 2);
+ 36  EXCEPTION
+ 37      WHEN e_invalid_member THEN
+ 38          RAISE_APPLICATION_ERROR(
+ 39              -20021,
+ 40              'Invalid or non-existent member_id: ' || NVL(TO_CHAR(p_member_id), 'NULL') || '.'
+ 41          );
+ 42      WHEN VALUE_ERROR THEN
+ 43          RAISE_APPLICATION_ERROR(
+ 44              -20022,
+ 45              'Numeric or data conversion error in fnc_get_member_total_yield.'
+ 46          );
+ 47      WHEN OTHERS THEN
+ 48          RAISE_APPLICATION_ERROR(
+ 49              -20099,
+ 50              'Unexpected error in fnc_get_member_total_yield: ' || SQLERRM
+ 51          );
+ 52  END fnc_get_member_total_yield;
+ 53  /
+
+Function created.
+
+SQL> SHOW ERRORS FUNCTION fnc_get_member_total_yield;
+No errors.
+SQL> SPOOL OFF

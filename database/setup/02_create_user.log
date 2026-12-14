@@ -1,0 +1,61 @@
+SQL> @"database\setup\02_create_user.sql"
+SQL> -- ============================================================================
+SQL> -- Author: IYEZE Bruno
+SQL> -- Student ID: 20251SEN229
+SQL> -- Project: AgroLedger (Cooperative Crop Input and Harvest Ledger)
+SQL> -- File: database/setup/02_create_user.sql
+SQL> -- Purpose: Create and grant privileges to bruno_admin inside the PDB
+SQL> -- ============================================================================
+SQL> 
+SQL> WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK;
+SQL> 
+SQL> -- The BRUNO_ADMIN password is typed at run time and is never stored in this repository.
+SQL> SET DEFINE ON
+SQL> SET VERIFY OFF
+SQL> ACCEPT admin_pwd CHAR PROMPT 'Password for BRUNO_ADMIN (used only if the user does not exist yet): ' HIDE
+Password for BRUNO_ADMIN (used only if the user does not exist yet): 
+SQL> 
+SQL> ALTER SESSION SET CONTAINER = I_20251SEN229_BRUNO_AGRO_DB;
+
+Session altered.
+
+SQL> 
+SQL> DECLARE
+  2    v_count NUMBER;
+  3  BEGIN
+  4    SELECT COUNT(*) INTO v_count
+  5    FROM dba_users
+  6    WHERE username = 'BRUNO_ADMIN';
+  7  
+  8    IF v_count = 0 THEN
+  9      EXECUTE IMMEDIATE 'CREATE USER bruno_admin IDENTIFIED BY "&admin_pwd" DEFAULT TABLESPACE SYSTEM TEMPORARY TABLESPACE TEMP';
+ 10    END IF;
+ 11  END;
+ 12  /
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> GRANT CONNECT, RESOURCE, DBA TO bruno_admin;
+
+Grant succeeded.
+
+SQL> -- Quotas on AGRI_DATA / AGRI_IDX are granted in 03_tablespaces.sql (a new PDB has no USERS tablespace).
+SQL> 
+SQL> SELECT username, account_status, default_tablespace, temporary_tablespace
+  2  FROM dba_users
+  3  WHERE username = 'BRUNO_ADMIN';
+
+USERNAME                                                                                                                         ACCOUNT_STATUS                   DEFAULT_TABLESPACE                    
+-------------------------------------------------------------------------------------------------------------------------------- -------------------------------- ------------------------------        
+TEMPORARY_TABLESPACE                                                                                                                                                                                    
+------------------------------                                                                                                                                                                          
+BRUNO_ADMIN                                                                                                                      OPEN                             SYSTEM                                
+TEMP                                                                                                                                                                                                    
+                                                                                                                                                                                                        
+
+1 row selected.
+
+SQL> 
+SQL> UNDEFINE admin_pwd
+SQL> SPOOL OFF

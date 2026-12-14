@@ -1,0 +1,180 @@
+SQL> @"C:\Users\iyeze\AppData\Local\Temp\agro_0809.sql"
+SQL> @database\tests\08_constraint_tests.sql
+SQL> /*
+SQL>   Name: IYEZE Bruno
+SQL>   Student ID: 20251SEN229
+SQL>   Project: AgroLedger (iyeze_20251SEN229_agroLedger)
+SQL>   Container: I_20251SEN229_BRUNO_AGRO_DB
+SQL>   Script: database/tests/08_constraint_tests.sql
+SQL> */
+SQL> 
+SQL> -- 1. UNIQUE violation (duplicate cooperative name -> ORA-00001)
+SQL> INSERT INTO cooperative (coop_name, district, sector)
+  2  SELECT coop_name, district, sector
+  3  FROM cooperative
+  4  WHERE ROWNUM = 1;
+INSERT INTO cooperative (coop_name, district, sector)
+*
+ERROR at line 1:
+ORA-00001: unique constraint (BRUNO_ADMIN.UQ_COOPERATIVE_COOP_NAME) violated 
+
+
+SQL> 
+SQL> -- 2. CHECK violation (negative or zero unit price -> ORA-02290)
+SQL> INSERT INTO crop (crop_name, crop_category, unit_price_rwf)
+  2  VALUES ('Test Invalid Crop', 'GRAIN', -500);
+INSERT INTO crop (crop_name, crop_category, unit_price_rwf)
+*
+ERROR at line 1:
+ORA-02290: check constraint (BRUNO_ADMIN.CK_CROP_UNIT_PRICE_RWF) violated 
+
+
+SQL> 
+SQL> -- 3. CHECK violation (negative harvest quantity -> ORA-02290)
+SQL> INSERT INTO harvest_delivery (coop_id, member_id, season_code, crop_id, harvest_date, harvest_qty_kg, quality_grade)
+  2  SELECT coop_id, member_id, season_code, crop_id, SYSDATE, -10, 'STANDARD'
+  3  FROM harvest_delivery
+  4  WHERE ROWNUM = 1;
+INSERT INTO harvest_delivery (coop_id, member_id, season_code, crop_id, harvest_date, harvest_qty_kg, quality_grade)
+*
+ERROR at line 1:
+ORA-02290: check constraint (BRUNO_ADMIN.CK_HARVEST_DELIVERY_HARVEST_QTY_KG) violated 
+
+
+SQL> 
+SQL> -- 4. FOREIGN KEY violation (non-existent cooperative ID -> ORA-02291)
+SQL> INSERT INTO harvest_delivery (coop_id, member_id, season_code, crop_id, harvest_date, harvest_qty_kg, quality_grade)
+  2  SELECT 999999, member_id, season_code, crop_id, SYSDATE, 25, 'STANDARD'
+  3  FROM harvest_delivery
+  4  WHERE ROWNUM = 1;
+INSERT INTO harvest_delivery (coop_id, member_id, season_code, crop_id, harvest_date, harvest_qty_kg, quality_grade)
+*
+ERROR at line 1:
+ORA-02291: integrity constraint (BRUNO_ADMIN.FK_HARVEST_DELIVERY_COOP) violated - parent key not found 
+
+
+SQL> 
+SQL> -- 5. NOT NULL violation (missing required crop_name -> ORA-01400)
+SQL> INSERT INTO crop (crop_name, crop_category, unit_price_rwf)
+  2  VALUES (NULL, 'GRAIN', 1000);
+VALUES (NULL, 'GRAIN', 1000)
+        *
+ERROR at line 2:
+ORA-01400: cannot insert NULL into ("BRUNO_ADMIN"."CROP"."CROP_NAME") 
+
+
+SQL> 
+SQL> -- 6. READ-ONLY view protection test (DML on read-only view -> ORA-42399)
+SQL> UPDATE vw_crop_catalog_ro
+  2  SET unit_price_rwf = unit_price_rwf + 10
+  3  WHERE ROWNUM = 1;
+SET unit_price_rwf = unit_price_rwf + 10
+    *
+ERROR at line 2:
+ORA-42399: cannot perform a DML operation on a read-only view 
+
+
+SQL> 
+SQL> ROLLBACK;
+
+Rollback complete.
+
+SQL> @database\tests\09_cascade_tests.sql
+SQL> /*
+SQL>   Name: IYEZE Bruno
+SQL>   Student ID: 20251SEN229
+SQL>   Project: AgroLedger (iyeze_20251SEN229_agroLedger)
+SQL>   Container: I_20251SEN229_BRUNO_AGRO_DB
+SQL>   Script: database/tests/09_cascade_tests.sql
+SQL> */
+SQL> 
+SQL> -- A. Test ON DELETE CASCADE (harvest_delivery -> delivery_input)
+SQL> -- Pick a delivery_id that has rows in delivery_input, count child rows, delete the delivery, and re-check.
+SQL> SELECT COUNT(*) AS child_rows_before
+  2  FROM delivery_input
+  3  WHERE delivery_id = (SELECT MIN(delivery_id) FROM delivery_input);
+
+CHILD_ROWS_BEFORE                                                                                                                                                                                       
+-----------------                                                                                                                                                                                       
+                1                                                                                                                                                                                       
+
+1 row selected.
+
+SQL> 
+SQL> DELETE FROM harvest_delivery
+  2  WHERE delivery_id = (SELECT MIN(delivery_id) FROM delivery_input);
+
+1 row deleted.
+
+SQL> 
+SQL> SELECT COUNT(*) AS remaining_matching_delivery_inputs
+  2  FROM delivery_input di
+  3  WHERE NOT EXISTS (
+  4      SELECT 1 FROM harvest_delivery hd WHERE hd.delivery_id = di.delivery_id
+  5  );
+
+REMAINING_MATCHING_DELIVERY_INPUTS                                                                                                                                                                      
+----------------------------------                                                                                                                                                                      
+                                 0                                                                                                                                                                      
+
+1 row selected.
+
+SQL> 
+SQL> ROLLBACK;
+
+Rollback complete.
+
+SQL> 
+SQL> -- B. Test ON DELETE SET NULL (supplier -> input_item)
+SQL> -- Create a temporary supplier + input_item, delete the supplier, and check supplier_id becomes NULL.
+SQL> INSERT INTO supplier (supplier_name) VALUES ('TEMP_TEST_SUPPLIER_999');
+
+1 row created.
+
+SQL> 
+SQL> INSERT INTO input_item (supplier_id, input_name)
+  2  SELECT supplier_id, 'TEMP_TEST_INPUT_999'
+  3  FROM supplier
+  4  WHERE supplier_name = 'TEMP_TEST_SUPPLIER_999';
+
+1 row created.
+
+SQL> 
+SQL> DELETE FROM supplier
+  2  WHERE supplier_name = 'TEMP_TEST_SUPPLIER_999';
+
+1 row deleted.
+
+SQL> 
+SQL> SELECT input_name, supplier_id
+  2  FROM input_item
+  3  WHERE input_name = 'TEMP_TEST_INPUT_999';
+
+INPUT_NAME                                                                                           SUPPLIER_ID                                                                                        
+---------------------------------------------------------------------------------------------------- -----------                                                                                        
+TEMP_TEST_INPUT_999                                                                                                                                                                                     
+
+1 row selected.
+
+SQL> 
+SQL> ROLLBACK;
+
+Rollback complete.
+
+SQL> 
+SQL> -- C. Test NO ACTION / default restrict (parent with child rows -> ORA-02292)
+SQL> -- Expected to fail with ORA-02292 when a cooperative/season/crop already has deliveries.
+SQL> DELETE FROM cooperative
+  2  WHERE coop_id IN (SELECT DISTINCT coop_id FROM harvest_delivery);
+DELETE FROM cooperative
+*
+ERROR at line 1:
+ORA-02292: integrity constraint (BRUNO_ADMIN.FK_HARVEST_DELIVERY_COOP) violated - child record found 
+
+
+SQL> 
+SQL> ROLLBACK;
+
+Rollback complete.
+
+SQL> SPOOL OFF

@@ -1,0 +1,70 @@
+SQL> @"phase6\scripts\01_audit_sequence_and_proc.sql"
+SQL> ALTER SESSION SET CONTAINER = I_20251SEN229_BRUNO_AGRO_DB;
+
+Session altered.
+
+SQL> ALTER SESSION SET CURRENT_SCHEMA = BRUNO_ADMIN;
+
+Session altered.
+
+SQL> 
+SQL> BEGIN
+  2      EXECUTE IMMEDIATE 'DROP SEQUENCE bruno_admin.seq_dml_audit_log';
+  3  EXCEPTION
+  4      WHEN OTHERS THEN
+  5          IF SQLCODE <> -2289 THEN RAISE; END IF;
+  6  END;
+  7  /
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> CREATE SEQUENCE bruno_admin.seq_dml_audit_log
+  2      START WITH 1
+  3      INCREMENT BY 1
+  4      NOCACHE;
+
+Sequence created.
+
+SQL> 
+SQL> CREATE OR REPLACE PROCEDURE bruno_admin.prc_log_dml_audit (
+  2      p_table_name      IN VARCHAR2,
+  3      p_dml_operation   IN VARCHAR2,
+  4      p_decision_status IN VARCHAR2,
+  5      p_row_key_info    IN VARCHAR2,
+  6      p_reason_message  IN VARCHAR2
+  7  )
+  8  IS
+  9      PRAGMA AUTONOMOUS_TRANSACTION;
+ 10  BEGIN
+ 11      INSERT INTO bruno_admin.dml_audit_log (
+ 12          audit_id,
+ 13          db_username,
+ 14          session_user,
+ 15          event_ts,
+ 16          table_name,
+ 17          dml_operation,
+ 18          decision_status,
+ 19          reason_message,
+ 20          row_key_info
+ 21      ) VALUES (
+ 22          bruno_admin.seq_dml_audit_log.NEXTVAL,
+ 23          SYS_CONTEXT('USERENV', 'CURRENT_USER'),
+ 24          SYS_CONTEXT('USERENV', 'SESSION_USER'),
+ 25          SYSTIMESTAMP,
+ 26          UPPER(p_table_name),
+ 27          UPPER(p_dml_operation),
+ 28          UPPER(p_decision_status),
+ 29          SUBSTR(p_reason_message, 1, 400),
+ 30          SUBSTR(p_row_key_info, 1, 200)
+ 31      );
+ 32  
+ 33      COMMIT;
+ 34  END prc_log_dml_audit;
+ 35  /
+
+Procedure created.
+
+SQL> SHOW ERRORS
+No errors.
+SQL> SPOOL OFF

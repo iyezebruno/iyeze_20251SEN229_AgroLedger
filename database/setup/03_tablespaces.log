@@ -1,0 +1,113 @@
+SQL> @"database\setup\03_tablespaces.sql"
+SQL> /*
+SQL>   Name: IYEZE Bruno
+SQL>   Student ID: 20251SEN229
+SQL>   Group: Group I
+SQL>   Project Name: AgroLedger
+SQL>   Script: 03_tablespaces.sql
+SQL> */
+SQL> 
+SQL> WHENEVER SQLERROR CONTINUE
+SQL> 
+SQL> ALTER SESSION SET CONTAINER = i_20251sen229_bruno_agro_db;
+
+Session altered.
+
+SQL> SHOW CON_NAME;
+
+CON_NAME                                                                                                                                                                                                
+------------------------------                                                                                                                                                                          
+I_20251SEN229_BRUNO_AGRO_DB                                                                                                                                                                             
+SQL> 
+SQL> CREATE TABLESPACE agri_data
+  2    DATAFILE 'C:\APP\ORADATA\ORCL\I_20251SEN229_BRUNO_AGRO_DB\agri_data01.dbf'
+  3    SIZE 100M
+  4    AUTOEXTEND ON NEXT 50M MAXSIZE 1G
+  5    EXTENT MANAGEMENT LOCAL
+  6    SEGMENT SPACE MANAGEMENT AUTO;
+
+Tablespace created.
+
+SQL> 
+SQL> CREATE TABLESPACE agri_idx
+  2    DATAFILE 'C:\APP\ORADATA\ORCL\I_20251SEN229_BRUNO_AGRO_DB\agri_idx01.dbf'
+  3    SIZE 50M
+  4    AUTOEXTEND ON NEXT 25M MAXSIZE 500M
+  5    EXTENT MANAGEMENT LOCAL
+  6    SEGMENT SPACE MANAGEMENT AUTO;
+
+Tablespace created.
+
+SQL> 
+SQL> CREATE TEMPORARY TABLESPACE agri_temp
+  2    TEMPFILE 'C:\APP\ORADATA\ORCL\I_20251SEN229_BRUNO_AGRO_DB\agri_temp01.dbf'
+  3    SIZE 50M
+  4    AUTOEXTEND ON NEXT 25M MAXSIZE 500M;
+
+Tablespace created.
+
+SQL> 
+SQL> ALTER USER bruno_admin
+  2    DEFAULT TABLESPACE agri_data
+  3    TEMPORARY TABLESPACE agri_temp
+  4    QUOTA UNLIMITED ON agri_data
+  5    QUOTA UNLIMITED ON agri_idx;
+
+User altered.
+
+SQL> 
+SQL> SELECT tablespace_name, contents, status
+  2  FROM dba_tablespaces
+  3  WHERE tablespace_name IN ('AGRI_DATA', 'AGRI_IDX', 'AGRI_TEMP')
+  4  ORDER BY tablespace_name;
+
+TABLESPACE_NAME                CONTENTS              STATUS                                                                                                                                             
+------------------------------ --------------------- ---------                                                                                                                                          
+AGRI_DATA                      PERMANENT             ONLINE                                                                                                                                             
+AGRI_IDX                       PERMANENT             ONLINE                                                                                                                                             
+AGRI_TEMP                      TEMPORARY             ONLINE                                                                                                                                             
+
+3 rows selected.
+
+SQL> 
+SQL> SELECT tablespace_name, file_name, bytes / 1024 / 1024 AS size_mb, autoextensible
+  2  FROM dba_data_files
+  3  WHERE tablespace_name IN ('AGRI_DATA', 'AGRI_IDX')
+  4  UNION ALL
+  5  SELECT tablespace_name, file_name, bytes / 1024 / 1024 AS size_mb, autoextensible
+  6  FROM dba_temp_files
+  7  WHERE tablespace_name = 'AGRI_TEMP';
+
+TABLESPACE_NAME                                                                                                                                                                                         
+------------------------------                                                                                                                                                                          
+FILE_NAME                                                                                                                                                                                               
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+   SIZE_MB AUT                                                                                                                                                                                          
+---------- ---                                                                                                                                                                                          
+AGRI_DATA                                                                                                                                                                                               
+C:\APP\ORADATA\ORCL\I_20251SEN229_BRUNO_AGRO_DB\AGRI_DATA01.DBF                                                                                                                                         
+       100 YES                                                                                                                                                                                          
+                                                                                                                                                                                                        
+AGRI_IDX                                                                                                                                                                                                
+C:\APP\ORADATA\ORCL\I_20251SEN229_BRUNO_AGRO_DB\AGRI_IDX01.DBF                                                                                                                                          
+        50 YES                                                                                                                                                                                          
+                                                                                                                                                                                                        
+AGRI_TEMP                                                                                                                                                                                               
+C:\APP\ORADATA\ORCL\I_20251SEN229_BRUNO_AGRO_DB\AGRI_TEMP01.DBF                                                                                                                                         
+        50 YES                                                                                                                                                                                          
+                                                                                                                                                                                                        
+
+3 rows selected.
+
+SQL> 
+SQL> SELECT username, default_tablespace, temporary_tablespace
+  2  FROM dba_users
+  3  WHERE username = 'BRUNO_ADMIN';
+
+USERNAME                                                                                                                         DEFAULT_TABLESPACE             TEMPORARY_TABLESPACE                    
+-------------------------------------------------------------------------------------------------------------------------------- ------------------------------ ------------------------------          
+BRUNO_ADMIN                                                                                                                      AGRI_DATA                      AGRI_TEMP                               
+
+1 row selected.
+
+SQL> SPOOL OFF

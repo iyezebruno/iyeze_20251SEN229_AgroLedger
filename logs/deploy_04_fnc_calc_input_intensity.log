@@ -1,0 +1,63 @@
+SQL> @"plsql\functions\04_fnc_calc_input_intensity.sql"
+SQL> /*
+SQL>   Name: IYEZE Bruno
+SQL>   Student ID: 20251SEN229
+SQL>   Group: I
+SQL>   Project: AgroLedger (iyeze_20251SEN229_agroLedger)
+SQL>   Container: I_20251SEN229_BRUNO_AGRO_DB
+SQL>   Script: plsql/functions/04_fnc_calc_input_intensity.sql
+SQL> */
+SQL> 
+SQL> CREATE OR REPLACE FUNCTION fnc_calc_input_intensity (
+  2      p_applied_qty_kg IN delivery_input.applied_qty_kg%TYPE,
+  3      p_harvest_qty_kg IN harvest_delivery.harvest_qty_kg%TYPE
+  4  ) RETURN NUMBER IS
+  5      v_intensity_ratio NUMBER(10, 4);
+  6      e_invalid_input   EXCEPTION;
+  7      e_invalid_harvest EXCEPTION;
+  8  BEGIN
+  9      IF p_applied_qty_kg IS NULL OR p_applied_qty_kg < 0 THEN
+ 10          RAISE e_invalid_input;
+ 11      END IF;
+ 12  
+ 13      IF p_harvest_qty_kg IS NULL OR p_harvest_qty_kg < 0 THEN
+ 14          RAISE e_invalid_harvest;
+ 15      END IF;
+ 16  
+ 17      IF p_harvest_qty_kg = 0 THEN
+ 18          RETURN 0;
+ 19      END IF;
+ 20  
+ 21      v_intensity_ratio := ROUND(p_applied_qty_kg / p_harvest_qty_kg, 4);
+ 22      RETURN v_intensity_ratio;
+ 23  EXCEPTION
+ 24      WHEN e_invalid_input THEN
+ 25          RAISE_APPLICATION_ERROR(
+ 26              -20031,
+ 27              'Invalid applied input quantity: must be a non-negative number.'
+ 28          );
+ 29      WHEN e_invalid_harvest THEN
+ 30          RAISE_APPLICATION_ERROR(
+ 31              -20032,
+ 32              'Invalid harvest quantity: must be a non-negative number.'
+ 33          );
+ 34      WHEN ZERO_DIVIDE THEN
+ 35          RETURN 0;
+ 36      WHEN VALUE_ERROR THEN
+ 37          RAISE_APPLICATION_ERROR(
+ 38              -20033,
+ 39              'Numeric conversion error while calculating input intensity.'
+ 40          );
+ 41      WHEN OTHERS THEN
+ 42          RAISE_APPLICATION_ERROR(
+ 43              -20099,
+ 44              'Unexpected error in fnc_calc_input_intensity: ' || SQLERRM
+ 45          );
+ 46  END fnc_calc_input_intensity;
+ 47  /
+
+Function created.
+
+SQL> SHOW ERRORS FUNCTION fnc_calc_input_intensity;
+No errors.
+SQL> SPOOL OFF

@@ -1,0 +1,88 @@
+SQL> @"plsql\packages\01_pkg_agroledger_spec.sql"
+SQL> /*
+SQL>   Name: IYEZE Bruno
+SQL>   Student ID: 20251SEN229
+SQL>   Group: I
+SQL>   Project: AgroLedger (iyeze_20251SEN229_agroLedger)
+SQL>   Container: I_20251SEN229_BRUNO_AGRO_DB
+SQL>   Script: plsql/packages/01_pkg_agroledger_spec.sql
+SQL> */
+SQL> 
+SQL> CREATE OR REPLACE PACKAGE pkg_agroledger AS
+  2      gc_default_loss_pct CONSTANT NUMBER(5, 2) := 5.00;
+  3      gc_max_loss_pct     CONSTANT NUMBER(5, 2) := 99.99;
+  4  
+  5      SUBTYPE t_delivery_id   IS harvest_delivery.delivery_id%TYPE;
+  6      SUBTYPE t_coop_id       IS harvest_delivery.coop_id%TYPE;
+  7      SUBTYPE t_member_id     IS harvest_delivery.member_id%TYPE;
+  8      SUBTYPE t_season_code   IS harvest_delivery.season_code%TYPE;
+  9      SUBTYPE t_crop_id       IS harvest_delivery.crop_id%TYPE;
+ 10      SUBTYPE t_input_id      IS delivery_input.input_id%TYPE;
+ 11      SUBTYPE t_harvest_qty   IS harvest_delivery.harvest_qty_kg%TYPE;
+ 12      SUBTYPE t_applied_qty   IS delivery_input.applied_qty_kg%TYPE;
+ 13      SUBTYPE t_quality_grade IS harvest_delivery.quality_grade%TYPE;
+ 14  
+ 15      FUNCTION calc_net_yield (
+ 16          p_gross_qty_kg IN t_harvest_qty,
+ 17          p_loss_pct     IN NUMBER DEFAULT gc_default_loss_pct
+ 18      ) RETURN NUMBER;
+ 19  
+ 20      FUNCTION calc_delivery_value (
+ 21          p_qty_kg  IN t_harvest_qty,
+ 22          p_crop_id IN t_crop_id
+ 23      ) RETURN NUMBER;
+ 24  
+ 25      FUNCTION get_member_total_yield (
+ 26          p_member_id   IN t_member_id,
+ 27          p_season_code IN t_season_code DEFAULT NULL
+ 28      ) RETURN NUMBER;
+ 29  
+ 30      FUNCTION calc_input_intensity (
+ 31          p_applied_qty_kg IN t_applied_qty,
+ 32          p_harvest_qty_kg IN t_harvest_qty
+ 33      ) RETURN NUMBER;
+ 34  
+ 35      PROCEDURE record_harvest_delivery (
+ 36          p_coop_id         IN  t_coop_id,
+ 37          p_member_id       IN  t_member_id,
+ 38          p_season_code     IN  t_season_code,
+ 39          p_crop_id         IN  t_crop_id,
+ 40          p_harvest_qty_kg  IN  t_harvest_qty,
+ 41          p_quality_grade   IN  t_quality_grade DEFAULT 'STANDARD',
+ 42          p_harvest_date    IN  harvest_delivery.harvest_date%TYPE DEFAULT SYSDATE,
+ 43          p_out_delivery_id OUT t_delivery_id,
+ 44          p_out_value_rwf   OUT NUMBER
+ 45      );
+ 46  
+ 47      PROCEDURE attach_delivery_input (
+ 48          p_delivery_id       IN  t_delivery_id,
+ 49          p_input_id          IN  t_input_id,
+ 50          p_applied_qty_kg    IN  t_applied_qty,
+ 51          p_out_total_applied OUT t_applied_qty,
+ 52          p_out_intensity     OUT NUMBER
+ 53      );
+ 54  
+ 55      PROCEDURE update_delivery_grade (
+ 56          p_delivery_id    IN  t_delivery_id,
+ 57          p_new_grade      IN  t_quality_grade,
+ 58          p_loss_pct       IN  NUMBER DEFAULT gc_default_loss_pct,
+ 59          p_out_prev_grade OUT t_quality_grade,
+ 60          p_out_net_qty_kg OUT NUMBER
+ 61      );
+ 62  
+ 63      PROCEDURE close_season_summary (
+ 64          p_season_code        IN  t_season_code,
+ 65          p_loss_pct           IN  NUMBER DEFAULT gc_default_loss_pct,
+ 66          p_out_delivery_count OUT NUMBER,
+ 67          p_out_gross_qty_kg   OUT NUMBER,
+ 68          p_out_net_qty_kg     OUT NUMBER,
+ 69          p_out_gross_val_rwf  OUT NUMBER
+ 70      );
+ 71  END pkg_agroledger;
+ 72  /
+
+Package created.
+
+SQL> SHOW ERRORS PACKAGE pkg_agroledger;
+No errors.
+SQL> SPOOL OFF

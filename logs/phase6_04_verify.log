@@ -1,0 +1,123 @@
+SQL> @"phase6\scripts\04_verify_phase6_cleanup.sql"
+SQL> SET SERVEROUTPUT ON SIZE UNLIMITED
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 100
+SQL> SET FEEDBACK ON
+SQL> 
+SQL> ALTER SESSION SET CONTAINER = I_20251SEN229_BRUNO_AGRO_DB;
+
+Session altered.
+
+SQL> ALTER SESSION SET CURRENT_SCHEMA = BRUNO_ADMIN;
+
+Session altered.
+
+SQL> 
+SQL> SHOW CON_NAME
+
+CON_NAME                                                                                                                                                                                                
+------------------------------                                                                                                                                                                          
+I_20251SEN229_BRUNO_AGRO_DB                                                                                                                                                                             
+SQL> SELECT SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA') AS active_schema FROM dual;
+
+ACTIVE_SCHEMA                                                                                                                                                                                           
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+BRUNO_ADMIN                                                                                                                                                                                             
+
+1 row selected.
+
+SQL> 
+SQL> DELETE FROM bruno_admin.dml_audit_log;
+
+1 row deleted.
+
+SQL> COMMIT;
+
+Commit complete.
+
+SQL> 
+SQL> BEGIN
+  2      EXECUTE IMMEDIATE 'DROP SEQUENCE bruno_admin.seq_dml_audit_log';
+  3  EXCEPTION
+  4      WHEN OTHERS THEN
+  5          IF SQLCODE <> -2289 THEN RAISE; END IF;
+  6  END;
+  7  /
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> CREATE SEQUENCE bruno_admin.seq_dml_audit_log
+  2      START WITH 1
+  3      INCREMENT BY 1
+  4      NOCACHE;
+
+Sequence created.
+
+SQL> 
+SQL> SELECT object_type, object_name, status
+  2  FROM   all_objects
+  3  WHERE  owner = 'BRUNO_ADMIN'
+  4    AND  object_name IN (
+  5             'PRC_LOG_DML_AUDIT',
+  6             'FNC_IS_DML_RESTRICTED',
+  7             'TRG_HOLIDAYS_DML_GUARD',
+  8             'TRG_STG_HARVEST_COMPOUND',
+  9             'SEQ_DML_AUDIT_LOG'
+ 10         )
+ 11  ORDER  BY 1, 2;
+
+OBJECT_TYPE             OBJECT_NAME                                                                                                                      STATUS                                         
+----------------------- -------------------------------------------------------------------------------------------------------------------------------- -------                                        
+FUNCTION                FNC_IS_DML_RESTRICTED                                                                                                            VALID                                          
+PROCEDURE               PRC_LOG_DML_AUDIT                                                                                                                INVALID                                        
+SEQUENCE                SEQ_DML_AUDIT_LOG                                                                                                                VALID                                          
+TRIGGER                 TRG_HOLIDAYS_DML_GUARD                                                                                                           INVALID                                        
+TRIGGER                 TRG_STG_HARVEST_COMPOUND                                                                                                         INVALID                                        
+
+5 rows selected.
+
+SQL> 
+SQL> SELECT trigger_name, table_name, trigger_type, triggering_event, status
+  2  FROM   all_triggers
+  3  WHERE  owner = 'BRUNO_ADMIN'
+  4  ORDER  BY trigger_name;
+
+TRIGGER_NAME                                                                                                                                                                                            
+--------------------------------------------------------------------------------------------------------------------------------                                                                        
+TABLE_NAME                                                                                                                       TRIGGER_TYPE                                                           
+-------------------------------------------------------------------------------------------------------------------------------- ----------------                                                       
+TRIGGERING_EVENT                                                                                                                                                                                        
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+STATUS                                                                                                                                                                                                  
+--------                                                                                                                                                                                                
+TRG_HOLIDAYS_DML_GUARD                                                                                                                                                                                  
+HOLIDAYS                                                                                                                         BEFORE STATEMENT                                                       
+INSERT OR UPDATE OR DELETE                                                                                                                                                                              
+ENABLED                                                                                                                                                                                                 
+                                                                                                                                                                                                        
+TRG_STG_HARVEST_COMPOUND                                                                                                                                                                                
+STG_HARVEST_DATA                                                                                                                 COMPOUND                                                               
+INSERT OR UPDATE OR DELETE                                                                                                                                                                              
+ENABLED                                                                                                                                                                                                 
+                                                                                                                                                                                                        
+
+2 rows selected.
+
+SQL> 
+SQL> SELECT 'HOLIDAYS' AS table_name, COUNT(*) AS exact_rows FROM bruno_admin.holidays
+  2  UNION ALL
+  3  SELECT 'STG_HARVEST_DATA', COUNT(*) FROM bruno_admin.stg_harvest_data
+  4  UNION ALL
+  5  SELECT 'DML_AUDIT_LOG', COUNT(*) FROM bruno_admin.dml_audit_log
+  6  ORDER  BY 1;
+
+TABLE_NAME       EXACT_ROWS                                                                                                                                                                             
+---------------- ----------                                                                                                                                                                             
+DML_AUDIT_LOG             0                                                                                                                                                                             
+HOLIDAYS                  3                                                                                                                                                                             
+STG_HARVEST_DATA        520                                                                                                                                                                             
+
+3 rows selected.
+
+SQL> SPOOL OFF

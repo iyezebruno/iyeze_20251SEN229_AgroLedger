@@ -1,0 +1,51 @@
+SQL> @"database\setup\01_create_pdb.sql"
+SQL> -- ============================================================================
+SQL> -- Author: IYEZE Bruno
+SQL> -- Student ID: 20251SEN229
+SQL> -- Project: AgroLedger (Cooperative Crop Input and Harvest Ledger)
+SQL> -- File: database/setup/01_create_pdb.sql
+SQL> -- Purpose: Create, open, and persist the AgroLedger Pluggable Database
+SQL> -- ============================================================================
+SQL> 
+SQL> WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK;
+SQL> 
+SQL> -- The BRUNO_ADMIN password is typed at run time and is never stored in this repository.
+SQL> SET DEFINE ON
+SQL> SET VERIFY OFF
+SQL> ACCEPT admin_pwd CHAR PROMPT 'Choose a password for BRUNO_ADMIN: ' HIDE
+Choose a password for BRUNO_ADMIN: 
+SQL> 
+SQL> ALTER SESSION SET CONTAINER = CDB$ROOT;
+
+Session altered.
+
+SQL> 
+SQL> CREATE PLUGGABLE DATABASE I_20251SEN229_BRUNO_AGRO_DB
+  2    ADMIN USER bruno_admin IDENTIFIED BY "&admin_pwd"
+  3    FILE_NAME_CONVERT = (
+  4      'C:\APP\ORADATA\ORCL\PDBSEED\',
+  5      'C:\APP\ORADATA\ORCL\I_20251SEN229_BRUNO_AGRO_DB\'
+  6    );
+
+Pluggable database created.
+
+SQL> 
+SQL> ALTER PLUGGABLE DATABASE I_20251SEN229_BRUNO_AGRO_DB OPEN READ WRITE;
+
+Pluggable database altered.
+
+SQL> ALTER PLUGGABLE DATABASE I_20251SEN229_BRUNO_AGRO_DB SAVE STATE;
+
+Pluggable database altered.
+
+SQL> 
+SQL> SHOW PDBS;
+
+    CON_ID CON_NAME                       OPEN MODE  RESTRICTED                                                                                                                                         
+---------- ------------------------------ ---------- ----------                                                                                                                                         
+         2 PDB$SEED                       READ ONLY  NO                                                                                                                                                 
+         3 ORCLPDB                        READ WRITE NO                                                                                                                                                 
+         4 C_20251SEN229_BRUNO_AGRO_DB    READ WRITE NO                                                                                                                                                 
+         5 I_20251SEN229_BRUNO_AGRO_DB    READ WRITE NO                                                                                                                                                 
+SQL> UNDEFINE admin_pwd
+SQL> SPOOL OFF

@@ -1,0 +1,395 @@
+SQL> @"database\tests\10_validation.sql"
+SQL> /*
+SQL>   Name: IYEZE Bruno
+SQL>   Student ID: 20251SEN229
+SQL>   Project: AgroLedger (iyeze_20251SEN229_agroLedger)
+SQL>   Container: I_20251SEN229_BRUNO_AGRO_DB
+SQL>   Script: database/tests/10_validation.sql
+SQL> */
+SQL> 
+SQL> SHOW CON_NAME;
+
+CON_NAME                                                                                                                                                                                                
+------------------------------                                                                                                                                                                          
+I_20251SEN229_BRUNO_AGRO_DB                                                                                                                                                                             
+SQL> 
+SQL> -- 1. Row counts across all 8 tables + staging
+SQL> SELECT 'STG_HARVEST_DATA' AS object_name, COUNT(*) AS row_cnt FROM stg_harvest_data
+  2  UNION ALL
+  3  SELECT 'COOPERATIVE', COUNT(*) FROM cooperative
+  4  UNION ALL
+  5  SELECT 'MEMBER', COUNT(*) FROM member
+  6  UNION ALL
+  7  SELECT 'SEASON', COUNT(*) FROM season
+  8  UNION ALL
+  9  SELECT 'CROP', COUNT(*) FROM crop
+ 10  UNION ALL
+ 11  SELECT 'SUPPLIER', COUNT(*) FROM supplier
+ 12  UNION ALL
+ 13  SELECT 'INPUT_ITEM', COUNT(*) FROM input_item
+ 14  UNION ALL
+ 15  SELECT 'HARVEST_DELIVERY', COUNT(*) FROM harvest_delivery
+ 16  UNION ALL
+ 17  SELECT 'DELIVERY_INPUT', COUNT(*) FROM delivery_input;
+
+OBJECT_NAME         ROW_CNT                                                                                                                                                                             
+---------------- ----------                                                                                                                                                                             
+STG_HARVEST_DATA        520                                                                                                                                                                             
+COOPERATIVE               6                                                                                                                                                                             
+MEMBER                   85                                                                                                                                                                             
+SEASON                    3                                                                                                                                                                             
+CROP                      4                                                                                                                                                                             
+SUPPLIER                  4                                                                                                                                                                             
+INPUT_ITEM                5                                                                                                                                                                             
+HARVEST_DELIVERY        520                                                                                                                                                                             
+DELIVERY_INPUT          555                                                                                                                                                                             
+
+9 rows selected.
+
+SQL> 
+SQL> -- 2. Confirm all user constraints are ENABLED and VALIDATED
+SQL> SELECT constraint_name, constraint_type, table_name, status, validated
+  2  FROM user_constraints
+  3  ORDER BY table_name, constraint_type, constraint_name;
+
+CONSTRAINT_NAME                                                                                                                  C                                                                      
+-------------------------------------------------------------------------------------------------------------------------------- -                                                                      
+TABLE_NAME                                                                                                                       STATUS   VALIDATED                                                     
+-------------------------------------------------------------------------------------------------------------------------------- -------- -------------                                                 
+SYS_C008220                                                                                                                      C                                                                      
+COOPERATIVE                                                                                                                      ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008221                                                                                                                      C                                                                      
+COOPERATIVE                                                                                                                      ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008222                                                                                                                      C                                                                      
+COOPERATIVE                                                                                                                      ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008223                                                                                                                      C                                                                      
+COOPERATIVE                                                                                                                      ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+PK_COOPERATIVE                                                                                                                   P                                                                      
+COOPERATIVE                                                                                                                      ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+UQ_COOPERATIVE_COOP_NAME                                                                                                         U                                                                      
+COOPERATIVE                                                                                                                      ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+CK_CROP_CROP_CATEGORY                                                                                                            C                                                                      
+CROP                                                                                                                             ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+CK_CROP_UNIT_PRICE_RWF                                                                                                           C                                                                      
+CROP                                                                                                                             ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008228                                                                                                                      C                                                                      
+CROP                                                                                                                             ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008229                                                                                                                      C                                                                      
+CROP                                                                                                                             ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008230                                                                                                                      C                                                                      
+CROP                                                                                                                             ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008231                                                                                                                      C                                                                      
+CROP                                                                                                                             ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+PK_CROP                                                                                                                          P                                                                      
+CROP                                                                                                                             ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+UQ_CROP_CROP_NAME                                                                                                                U                                                                      
+CROP                                                                                                                             ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+CK_DELIVERY_INPUT_APPLIED_QTY_KG                                                                                                 C                                                                      
+DELIVERY_INPUT                                                                                                                   ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008241                                                                                                                      C                                                                      
+DELIVERY_INPUT                                                                                                                   ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008242                                                                                                                      C                                                                      
+DELIVERY_INPUT                                                                                                                   ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008243                                                                                                                      C                                                                      
+DELIVERY_INPUT                                                                                                                   ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+PK_DELIVERY_INPUT                                                                                                                P                                                                      
+DELIVERY_INPUT                                                                                                                   ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+FK_DELIVERY_INPUT_DELIVERY                                                                                                       R                                                                      
+DELIVERY_INPUT                                                                                                                   ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+FK_DELIVERY_INPUT_INPUT                                                                                                          R                                                                      
+DELIVERY_INPUT                                                                                                                   ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+CHK_AUDIT_DML_OP                                                                                                                 C                                                                      
+DML_AUDIT_LOG                                                                                                                    ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+CHK_AUDIT_STATUS                                                                                                                 C                                                                      
+DML_AUDIT_LOG                                                                                                                    ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008281                                                                                                                      C                                                                      
+DML_AUDIT_LOG                                                                                                                    ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008282                                                                                                                      C                                                                      
+DML_AUDIT_LOG                                                                                                                    ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008283                                                                                                                      C                                                                      
+DML_AUDIT_LOG                                                                                                                    ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008284                                                                                                                      C                                                                      
+DML_AUDIT_LOG                                                                                                                    ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008285                                                                                                                      C                                                                      
+DML_AUDIT_LOG                                                                                                                    ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008286                                                                                                                      C                                                                      
+DML_AUDIT_LOG                                                                                                                    ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008287                                                                                                                      C                                                                      
+DML_AUDIT_LOG                                                                                                                    ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008290                                                                                                                      P                                                                      
+DML_AUDIT_LOG                                                                                                                    ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+CK_HARVEST_DELIVERY_HARVEST_QTY_KG                                                                                               C                                                                      
+HARVEST_DELIVERY                                                                                                                 ENABLED  VALIDATED                                                     
+
+CONSTRAINT_NAME                                                                                                                  C                                                                      
+-------------------------------------------------------------------------------------------------------------------------------- -                                                                      
+TABLE_NAME                                                                                                                       STATUS   VALIDATED                                                     
+-------------------------------------------------------------------------------------------------------------------------------- -------- -------------                                                 
+                                                                                                                                                                                                        
+CK_HARVEST_DELIVERY_QUALITY_GRADE                                                                                                C                                                                      
+HARVEST_DELIVERY                                                                                                                 ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008236                                                                                                                      C                                                                      
+HARVEST_DELIVERY                                                                                                                 ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008237                                                                                                                      C                                                                      
+HARVEST_DELIVERY                                                                                                                 ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008238                                                                                                                      C                                                                      
+HARVEST_DELIVERY                                                                                                                 ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008239                                                                                                                      C                                                                      
+HARVEST_DELIVERY                                                                                                                 ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008240                                                                                                                      C                                                                      
+HARVEST_DELIVERY                                                                                                                 ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+PK_HARVEST_DELIVERY                                                                                                              P                                                                      
+HARVEST_DELIVERY                                                                                                                 ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+FK_HARVEST_DELIVERY_COOP                                                                                                         R                                                                      
+HARVEST_DELIVERY                                                                                                                 ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+FK_HARVEST_DELIVERY_CROP                                                                                                         R                                                                      
+HARVEST_DELIVERY                                                                                                                 ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+FK_HARVEST_DELIVERY_MEMBER                                                                                                       R                                                                      
+HARVEST_DELIVERY                                                                                                                 ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+FK_HARVEST_DELIVERY_SEASON                                                                                                       R                                                                      
+HARVEST_DELIVERY                                                                                                                 ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+CHK_HOLIDAYS_ACTIVE                                                                                                              C                                                                      
+HOLIDAYS                                                                                                                         ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008273                                                                                                                      C                                                                      
+HOLIDAYS                                                                                                                         ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008274                                                                                                                      C                                                                      
+HOLIDAYS                                                                                                                         ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008275                                                                                                                      C                                                                      
+HOLIDAYS                                                                                                                         ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008276                                                                                                                      C                                                                      
+HOLIDAYS                                                                                                                         ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008277                                                                                                                      C                                                                      
+HOLIDAYS                                                                                                                         ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008279                                                                                                                      P                                                                      
+HOLIDAYS                                                                                                                         ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008280                                                                                                                      U                                                                      
+HOLIDAYS                                                                                                                         ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008234                                                                                                                      C                                                                      
+INPUT_ITEM                                                                                                                       ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008235                                                                                                                      C                                                                      
+INPUT_ITEM                                                                                                                       ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+PK_INPUT_ITEM                                                                                                                    P                                                                      
+INPUT_ITEM                                                                                                                       ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+FK_INPUT_ITEM_SUPPLIER                                                                                                           R                                                                      
+INPUT_ITEM                                                                                                                       ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+UQ_INPUT_ITEM_INPUT_NAME                                                                                                         U                                                                      
+INPUT_ITEM                                                                                                                       ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+CK_MEMBER_MEMBER_GENDER                                                                                                          C                                                                      
+MEMBER                                                                                                                           ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008224                                                                                                                      C                                                                      
+MEMBER                                                                                                                           ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008225                                                                                                                      C                                                                      
+MEMBER                                                                                                                           ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+PK_MEMBER                                                                                                                        P                                                                      
+MEMBER                                                                                                                           ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+UQ_MEMBER_MEMBER_ALIAS                                                                                                           U                                                                      
+MEMBER                                                                                                                           ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008226                                                                                                                      C                                                                      
+SEASON                                                                                                                           ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008227                                                                                                                      C                                                                      
+SEASON                                                                                                                           ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+PK_SEASON                                                                                                                        P                                                                      
+
+CONSTRAINT_NAME                                                                                                                  C                                                                      
+-------------------------------------------------------------------------------------------------------------------------------- -                                                                      
+TABLE_NAME                                                                                                                       STATUS   VALIDATED                                                     
+-------------------------------------------------------------------------------------------------------------------------------- -------- -------------                                                 
+SEASON                                                                                                                           ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+UQ_SEASON_SEASON_NAME                                                                                                            U                                                                      
+SEASON                                                                                                                           ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008271                                                                                                                      C                                                                      
+STG_HARVEST_DATA                                                                                                                 ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008232                                                                                                                      C                                                                      
+SUPPLIER                                                                                                                         ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008233                                                                                                                      C                                                                      
+SUPPLIER                                                                                                                         ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+PK_SUPPLIER                                                                                                                      P                                                                      
+SUPPLIER                                                                                                                         ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+UQ_SUPPLIER_SUPPLIER_NAME                                                                                                        U                                                                      
+SUPPLIER                                                                                                                         ENABLED  VALIDATED                                                     
+                                                                                                                                                                                                        
+SYS_C008272                                                                                                                      O                                                                      
+VW_CROP_CATALOG_RO                                                                                                               ENABLED  NOT VALIDATED                                                 
+                                                                                                                                                                                                        
+
+71 rows selected.
+
+SQL> 
+SQL> -- 3. Confirm indexes are in AGRI_IDX and VALID
+SQL> SELECT index_name, table_name, tablespace_name, status
+  2  FROM user_indexes
+  3  WHERE index_name LIKE 'IDX\_%' ESCAPE '\'
+  4  ORDER BY table_name, index_name;
+
+INDEX_NAME                                                                                                                                                                                              
+--------------------------------------------------------------------------------------------------------------------------------                                                                        
+TABLE_NAME                                                                                                                       TABLESPACE_NAME                STATUS                                  
+-------------------------------------------------------------------------------------------------------------------------------- ------------------------------ --------                                
+IDX_COOPERATIVE_UPPER_NAME                                                                                                                                                                              
+COOPERATIVE                                                                                                                      AGRI_IDX                       VALID                                   
+                                                                                                                                                                                                        
+IDX_DELIVERY_INPUT_INPUT_ID                                                                                                                                                                             
+DELIVERY_INPUT                                                                                                                   AGRI_IDX                       VALID                                   
+                                                                                                                                                                                                        
+IDX_DML_AUDIT_EVENT_TS                                                                                                                                                                                  
+DML_AUDIT_LOG                                                                                                                    AGRI_DATA                      VALID                                   
+                                                                                                                                                                                                        
+IDX_DML_AUDIT_STATUS                                                                                                                                                                                    
+DML_AUDIT_LOG                                                                                                                    AGRI_DATA                      VALID                                   
+                                                                                                                                                                                                        
+IDX_HARVEST_DELIVERY_COOP_ID                                                                                                                                                                            
+HARVEST_DELIVERY                                                                                                                 AGRI_IDX                       VALID                                   
+                                                                                                                                                                                                        
+IDX_HARVEST_DELIVERY_CROP_ID                                                                                                                                                                            
+HARVEST_DELIVERY                                                                                                                 AGRI_IDX                       VALID                                   
+                                                                                                                                                                                                        
+IDX_HARVEST_DELIVERY_MEMBER_ID                                                                                                                                                                          
+HARVEST_DELIVERY                                                                                                                 AGRI_IDX                       VALID                                   
+                                                                                                                                                                                                        
+IDX_HARVEST_DELIVERY_SEASON_CODE                                                                                                                                                                        
+HARVEST_DELIVERY                                                                                                                 AGRI_IDX                       VALID                                   
+                                                                                                                                                                                                        
+IDX_HARVEST_DELIVERY_SEASON_DATE                                                                                                                                                                        
+HARVEST_DELIVERY                                                                                                                 AGRI_IDX                       VALID                                   
+                                                                                                                                                                                                        
+IDX_INPUT_ITEM_SUPPLIER_ID                                                                                                                                                                              
+INPUT_ITEM                                                                                                                       AGRI_IDX                       VALID                                   
+                                                                                                                                                                                                        
+
+10 rows selected.
+
+SQL> 
+SQL> -- 4. Verify views return data cleanly
+SQL> SELECT COUNT(*) AS delivery_report_rows FROM vw_delivery_report;
+
+DELIVERY_REPORT_ROWS                                                                                                                                                                                    
+--------------------                                                                                                                                                                                    
+                 520                                                                                                                                                                                    
+
+1 row selected.
+
+SQL> SELECT * FROM vw_season_crop_summary ORDER BY season_code, crop_name;
+
+SEASON_CODE          SEASON_NAME                                                                      CROP_NAME                                                                                         
+-------------------- -------------------------------------------------------------------------------- --------------------------------------------------------------------------------                  
+CROP_CATEGORY                            DELIVERY_COUNT TOTAL_HARVEST_KG TOTAL_VALUE_RWF                                                                                                                
+---------------------------------------- -------------- ---------------- ---------------                                                                                                                
+2026-A               Season A 2026                                                                    Climbing Beans                                                                                    
+LEGUME                                               48            46831        35123250                                                                                                                
+                                                                                                                                                                                                        
+2026-A               Season A 2026                                                                    Irish Potato                                                                                      
+TUBER                                                52            40776        15494880                                                                                                                
+                                                                                                                                                                                                        
+2026-A               Season A 2026                                                                    Maize                                                                                             
+GRAIN                                                41            41108        17265360                                                                                                                
+                                                                                                                                                                                                        
+2026-A               Season A 2026                                                                    Soybean                                                                                           
+LEGUME                                               49            49869        33910920                                                                                                                
+                                                                                                                                                                                                        
+2026-B               Season B 2026                                                                    Climbing Beans                                                                                    
+LEGUME                                               44            44644        33483000                                                                                                                
+                                                                                                                                                                                                        
+2026-B               Season B 2026                                                                    Irish Potato                                                                                      
+TUBER                                                38            39538        15024440                                                                                                                
+                                                                                                                                                                                                        
+2026-B               Season B 2026                                                                    Maize                                                                                             
+GRAIN                                                43            41947        17617740                                                                                                                
+                                                                                                                                                                                                        
+2026-B               Season B 2026                                                                    Soybean                                                                                           
+LEGUME                                               47            45558        30979440                                                                                                                
+                                                                                                                                                                                                        
+2027-A               Season A 2027                                                                    Climbing Beans                                                                                    
+LEGUME                                               30            37096        27822000                                                                                                                
+                                                                                                                                                                                                        
+2027-A               Season A 2027                                                                    Irish Potato                                                                                      
+TUBER                                                35            35400        13452000                                                                                                                
+                                                                                                                                                                                                        
+2027-A               Season A 2027                                                                    Maize                                                                                             
+GRAIN                                                40            42977        18050340                                                                                                                
+                                                                                                                                                                                                        
+2027-A               Season A 2027                                                                    Soybean                                                                                           
+LEGUME                                               53            44196        30053280                                                                                                                
+                                                                                                                                                                                                        
+
+12 rows selected.
+
+SQL> SELECT * FROM vw_crop_catalog_ro ORDER BY crop_name;
+
+   CROP_ID CROP_NAME                                                                        CROP_CATEGORY                            UNIT_PRICE_RWF                                                     
+---------- -------------------------------------------------------------------------------- ---------------------------------------- --------------                                                     
+         4 Climbing Beans                                                                   LEGUME                                              750                                                     
+         2 Irish Potato                                                                     TUBER                                               380                                                     
+         3 Maize                                                                            GRAIN                                               420                                                     
+         1 Soybean                                                                          LEGUME                                              680                                                     
+
+4 rows selected.
+
+SQL> SPOOL OFF

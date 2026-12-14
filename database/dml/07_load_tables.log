@@ -1,0 +1,160 @@
+SQL> @"database\dml\07_load_tables.sql"
+SQL> /*
+SQL>   Name: IYEZE Bruno
+SQL>   Student ID: 20251SEN229
+SQL>   Project: AgroLedger (iyeze_20251SEN229_agroLedger)
+SQL>   Container: I_20251SEN229_BRUNO_AGRO_DB
+SQL>   Script: database/dml/07_load_tables.sql
+SQL> */
+SQL> 
+SQL> -- 1. COOPERATIVE
+SQL> INSERT INTO cooperative (coop_name, district, sector)
+  2  SELECT DISTINCT
+  3      s.coop_name,
+  4      NVL(s.district, 'Kigali'),
+  5      NVL(s.sector, 'Nyarugenge')
+  6  FROM stg_harvest_data s
+  7  WHERE s.coop_name IS NOT NULL
+  8    AND NOT EXISTS (
+  9        SELECT 1 FROM cooperative c WHERE c.coop_name = s.coop_name
+ 10    );
+
+6 rows created.
+
+SQL> 
+SQL> -- 2. MEMBER
+SQL> INSERT INTO member (member_alias, member_phone_masked, member_gender)
+  2  SELECT DISTINCT
+  3      s.member_alias,
+  4      MAX(s.member_phone_masked),
+  5      MAX(s.member_gender)
+  6  FROM stg_harvest_data s
+  7  WHERE s.member_alias IS NOT NULL
+  8    AND NOT EXISTS (
+  9        SELECT 1 FROM member m WHERE m.member_alias = s.member_alias
+ 10    )
+ 11  GROUP BY s.member_alias;
+
+85 rows created.
+
+SQL> 
+SQL> -- 3. SEASON
+SQL> INSERT INTO season (season_code, season_name)
+  2  SELECT DISTINCT
+  3      s.season_code,
+  4      NVL(s.season_name, s.season_code)
+  5  FROM stg_harvest_data s
+  6  WHERE s.season_code IS NOT NULL
+  7    AND NOT EXISTS (
+  8        SELECT 1 FROM season se WHERE se.season_code = s.season_code
+  9    );
+
+3 rows created.
+
+SQL> 
+SQL> -- 4. CROP
+SQL> INSERT INTO crop (crop_name, crop_category, unit_price_rwf)
+  2  SELECT DISTINCT
+  3      s.crop_name,
+  4      NVL(s.crop_category, 'OTHER'),
+  5      GREATEST(NVL(TO_NUMBER(REGEXP_REPLACE(s.unit_price_rwf, '[^0-9.]', '')), 100), 1)
+  6  FROM stg_harvest_data s
+  7  WHERE s.crop_name IS NOT NULL
+  8    AND NOT EXISTS (
+  9        SELECT 1 FROM crop cr WHERE cr.crop_name = s.crop_name
+ 10    );
+
+4 rows created.
+
+SQL> 
+SQL> -- 5. SUPPLIER
+SQL> INSERT INTO supplier (supplier_name)
+  2  SELECT DISTINCT
+  3      s.supplier_name
+  4  FROM stg_harvest_data s
+  5  WHERE s.supplier_name IS NOT NULL
+  6    AND NOT EXISTS (
+  7        SELECT 1 FROM supplier su WHERE su.supplier_name = s.supplier_name
+  8    );
+
+4 rows created.
+
+SQL> 
+SQL> -- 6. INPUT_ITEM
+SQL> INSERT INTO input_item (supplier_id, input_name)
+  2  SELECT DISTINCT
+  3      su.supplier_id,
+  4      s.input_name
+  5  FROM stg_harvest_data s
+  6  LEFT JOIN supplier su ON su.supplier_name = s.supplier_name
+  7  WHERE s.input_name IS NOT NULL
+  8    AND NOT EXISTS (
+  9        SELECT 1 FROM input_item ii WHERE ii.input_name = s.input_name
+ 10    );
+
+5 rows created.
+
+SQL> 
+SQL> -- 7. HARVEST_DELIVERY
+SQL> INSERT INTO harvest_delivery (
+  2      coop_id,
+  3      member_id,
+  4      season_code,
+  5      crop_id,
+  6      harvest_date,
+  7      harvest_qty_kg,
+  8      quality_grade
+  9  )
+ 10  SELECT
+ 11      c.coop_id,
+ 12      m.member_id,
+ 13      se.season_code,
+ 14      cr.crop_id,
+ 15      COALESCE(
+ 16          TO_DATE(s.harvest_date DEFAULT NULL ON CONVERSION ERROR, 'YYYY-MM-DD'),
+ 17          TO_DATE(s.harvest_date DEFAULT NULL ON CONVERSION ERROR, 'DD/MM/YYYY'),
+ 18          SYSDATE
+ 19      ),
+ 20      CASE
+ 21          WHEN TO_NUMBER(REGEXP_REPLACE(s.harvest_qty_kg, '[^0-9.-]', '')) > 0
+ 22          THEN TO_NUMBER(REGEXP_REPLACE(s.harvest_qty_kg, '[^0-9.-]', ''))
+ 23          ELSE NULL
+ 24      END,
+ 25      NVL(s.quality_grade, 'STANDARD')
+ 26  FROM stg_harvest_data s
+ 27  JOIN cooperative c ON c.coop_name = s.coop_name
+ 28  JOIN member m      ON m.member_alias = s.member_alias
+ 29  JOIN season se     ON se.season_code = s.season_code
+ 30  JOIN crop cr       ON cr.crop_name = s.crop_name;
+
+520 rows created.
+
+SQL> 
+SQL> -- 8. DELIVERY_INPUT (one row per delivery + input_item where applied_qty_kg > 0)
+SQL> INSERT INTO delivery_input (delivery_id, input_id, applied_qty_kg)
+  2  SELECT DISTINCT
+  3      hd.delivery_id,
+  4      ii.input_id,
+  5      TO_NUMBER(REGEXP_REPLACE(s.applied_qty_kg, '[^0-9.]', ''))
+  6  FROM stg_harvest_data s
+  7  JOIN cooperative c ON c.coop_name = s.coop_name
+  8  JOIN member m      ON m.member_alias = s.member_alias
+  9  JOIN season se     ON se.season_code = s.season_code
+ 10  JOIN crop cr       ON cr.crop_name = s.crop_name
+ 11  JOIN harvest_delivery hd
+ 12      ON hd.coop_id = c.coop_id
+ 13     AND hd.member_id = m.member_id
+ 14     AND hd.season_code = se.season_code
+ 15     AND hd.crop_id = cr.crop_id
+ 16  JOIN input_item ii ON ii.input_name = s.input_name
+ 17  WHERE s.input_name IS NOT NULL
+ 18    AND TO_NUMBER(REGEXP_REPLACE(s.applied_qty_kg, '[^0-9.]', '')) > 0;
+
+555 rows created.
+
+SQL> 
+SQL> COMMIT;
+
+Commit complete.
+
+SQL> SPOOL OFF

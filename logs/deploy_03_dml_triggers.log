@@ -1,0 +1,106 @@
+SQL> @"phase6\scripts\03_dml_triggers.sql"
+SQL> ALTER SESSION SET CONTAINER = I_20251SEN229_BRUNO_AGRO_DB;
+
+Session altered.
+
+SQL> ALTER SESSION SET CURRENT_SCHEMA = BRUNO_ADMIN;
+
+Session altered.
+
+SQL> 
+SQL> CREATE OR REPLACE TRIGGER bruno_admin.trg_holidays_dml_guard
+  2  BEFORE INSERT OR UPDATE OR DELETE ON bruno_admin.holidays
+  3  DECLARE
+  4      v_op         VARCHAR2(10);
+  5      v_restricted VARCHAR2(1);
+  6      v_reason     VARCHAR2(4000);
+  7  BEGIN
+  8      v_op := CASE
+  9                  WHEN INSERTING THEN 'INSERT'
+ 10                  WHEN UPDATING  THEN 'UPDATE'
+ 11                  WHEN DELETING  THEN 'DELETE'
+ 12              END;
+ 13  
+ 14      v_restricted := bruno_admin.fnc_is_dml_restricted(SYSDATE, v_reason);
+ 15  
+ 16      IF v_restricted = 'Y' THEN
+ 17          bruno_admin.prc_log_dml_audit(
+ 18              p_table_name      => 'HOLIDAYS',
+ 19              p_dml_operation   => v_op,
+ 20              p_decision_status => 'DENIED',
+ 21              p_row_key_info    => 'STATEMENT_LEVEL',
+ 22              p_reason_message  => v_reason
+ 23          );
+ 24          RAISE_APPLICATION_ERROR(-20001, v_reason);
+ 25      ELSE
+ 26          bruno_admin.prc_log_dml_audit(
+ 27              p_table_name      => 'HOLIDAYS',
+ 28              p_dml_operation   => v_op,
+ 29              p_decision_status => 'ALLOWED',
+ 30              p_row_key_info    => 'STATEMENT_LEVEL',
+ 31              p_reason_message  => v_reason
+ 32          );
+ 33      END IF;
+ 34  END trg_holidays_dml_guard;
+ 35  /
+
+Trigger created.
+
+SQL> SHOW ERRORS
+No errors.
+SQL> 
+SQL> CREATE OR REPLACE TRIGGER bruno_admin.trg_stg_harvest_compound
+  2  FOR INSERT OR UPDATE OR DELETE ON bruno_admin.stg_harvest_data
+  3  COMPOUND TRIGGER
+  4  
+  5      v_op         VARCHAR2(10);
+  6      v_restricted VARCHAR2(1);
+  7      v_reason     VARCHAR2(4000);
+  8      v_row_count  PLS_INTEGER := 0;
+  9  
+ 10      BEFORE STATEMENT IS
+ 11      BEGIN
+ 12          v_op := CASE
+ 13                      WHEN INSERTING THEN 'INSERT'
+ 14                      WHEN UPDATING  THEN 'UPDATE'
+ 15                      WHEN DELETING  THEN 'DELETE'
+ 16                  END;
+ 17  
+ 18          v_restricted := bruno_admin.fnc_is_dml_restricted(SYSDATE, v_reason);
+ 19  
+ 20          IF v_restricted = 'Y' THEN
+ 21              bruno_admin.prc_log_dml_audit(
+ 22                  p_table_name      => 'STG_HARVEST_DATA',
+ 23                  p_dml_operation   => v_op,
+ 24                  p_decision_status => 'DENIED',
+ 25                  p_row_key_info    => 'BEFORE_STATEMENT',
+ 26                  p_reason_message  => v_reason
+ 27              );
+ 28              RAISE_APPLICATION_ERROR(-20002, v_reason);
+ 29          END IF;
+ 30      END BEFORE STATEMENT;
+ 31  
+ 32      AFTER EACH ROW IS
+ 33      BEGIN
+ 34          v_row_count := v_row_count + 1;
+ 35      END AFTER EACH ROW;
+ 36  
+ 37      AFTER STATEMENT IS
+ 38      BEGIN
+ 39          bruno_admin.prc_log_dml_audit(
+ 40              p_table_name      => 'STG_HARVEST_DATA',
+ 41              p_dml_operation   => v_op,
+ 42              p_decision_status => 'ALLOWED',
+ 43              p_row_key_info    => 'ROWS=' || v_row_count,
+ 44              p_reason_message  => v_reason
+ 45          );
+ 46      END AFTER STATEMENT;
+ 47  
+ 48  END trg_stg_harvest_compound;
+ 49  /
+
+Trigger created.
+
+SQL> SHOW ERRORS
+No errors.
+SQL> SPOOL OFF

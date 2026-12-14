@@ -1,0 +1,54 @@
+SQL> @"phase6\scripts\02_restriction_function.sql"
+SQL> ALTER SESSION SET CONTAINER = I_20251SEN229_BRUNO_AGRO_DB;
+
+Session altered.
+
+SQL> ALTER SESSION SET CURRENT_SCHEMA = BRUNO_ADMIN;
+
+Session altered.
+
+SQL> 
+SQL> CREATE OR REPLACE FUNCTION bruno_admin.fnc_is_dml_restricted (
+  2      p_check_date IN  DATE DEFAULT SYSDATE,
+  3      p_reason     OUT VARCHAR2
+  4  ) RETURN VARCHAR2
+  5  IS
+  6      v_day_abbr      VARCHAR2(3);
+  7      v_next_mon_start DATE;
+  8      v_next_mon_end   DATE;
+  9      v_hol_list      VARCHAR2(4000);
+ 10  BEGIN
+ 11      v_day_abbr := TO_CHAR(p_check_date, 'DY', 'NLS_DATE_LANGUAGE=ENGLISH');
+ 12  
+ 13      IF v_day_abbr IN ('MON', 'TUE', 'WED', 'THU', 'FRI') THEN
+ 14          p_reason := 'DML blocked: weekday (' || v_day_abbr || ') modifications are restricted.';
+ 15          RETURN 'Y';
+ 16      END IF;
+ 17  
+ 18      v_next_mon_start := ADD_MONTHS(TRUNC(p_check_date, 'MM'), 1);
+ 19      v_next_mon_end   := LAST_DAY(v_next_mon_start);
+ 20  
+ 21      SELECT LISTAGG(holiday_name || ' (' || TO_CHAR(holiday_date, 'YYYY-MM-DD') || ')', '; ')
+ 22             WITHIN GROUP (ORDER BY holiday_date)
+ 23      INTO   v_hol_list
+ 24      FROM   bruno_admin.holidays
+ 25      WHERE  holiday_date BETWEEN v_next_mon_start AND v_next_mon_end
+ 26        AND  UPPER(is_active) = 'Y';
+ 27  
+ 28      IF v_hol_list IS NOT NULL THEN
+ 29          p_reason := 'DML blocked: upcoming month (' ||
+ 30                      TO_CHAR(v_next_mon_start, 'MON YYYY', 'NLS_DATE_LANGUAGE=ENGLISH') ||
+ 31                      ') has active holiday(s) in HOLIDAYS: ' || v_hol_list || '.';
+ 32          RETURN 'Y';
+ 33      END IF;
+ 34  
+ 35      p_reason := 'DML allowed: unrestricted weekend date and no active upcoming-month holidays.';
+ 36      RETURN 'N';
+ 37  END fnc_is_dml_restricted;
+ 38  /
+
+Function created.
+
+SQL> SHOW ERRORS
+No errors.
+SQL> SPOOL OFF

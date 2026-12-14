@@ -1,0 +1,92 @@
+SQL> @"plsql\procedures\03_prc_update_delivery_grade.sql"
+SQL> /*
+SQL>   Name: IYEZE Bruno
+SQL>   Student ID: 20251SEN229
+SQL>   Group: I
+SQL>   Project: AgroLedger (iyeze_20251SEN229_agroLedger)
+SQL>   Container: I_20251SEN229_BRUNO_AGRO_DB
+SQL>   Script: plsql/procedures/03_prc_update_delivery_grade.sql
+SQL> */
+SQL> 
+SQL> CREATE OR REPLACE PROCEDURE prc_update_delivery_grade (
+  2      p_delivery_id     IN  harvest_delivery.delivery_id%TYPE,
+  3      p_new_grade       IN  harvest_delivery.quality_grade%TYPE,
+  4      p_loss_pct        IN  NUMBER DEFAULT 5,
+  5      p_out_prev_grade  OUT harvest_delivery.quality_grade%TYPE,
+  6      p_out_net_qty_kg  OUT NUMBER
+  7  ) IS
+  8      v_harvest_qty_kg  harvest_delivery.harvest_qty_kg%TYPE;
+  9      v_clean_grade     harvest_delivery.quality_grade%TYPE;
+ 10      e_invalid_grade   EXCEPTION;
+ 11      e_missing_id      EXCEPTION;
+ 12      e_delivery_not_found EXCEPTION;
+ 13  BEGIN
+ 14      SAVEPOINT sp_before_grade_update;
+ 15  
+ 16      IF p_delivery_id IS NULL THEN
+ 17          RAISE e_missing_id;
+ 18      END IF;
+ 19  
+ 20      v_clean_grade := UPPER(TRIM(p_new_grade));
+ 21      IF v_clean_grade IS NULL OR v_clean_grade NOT IN ('GRADE_A', 'GRADE_B', 'STANDARD', 'REJECTED') THEN
+ 22          RAISE e_invalid_grade;
+ 23      END IF;
+ 24  
+ 25      BEGIN
+ 26          SELECT quality_grade,
+ 27                 harvest_qty_kg
+ 28          INTO   p_out_prev_grade,
+ 29                 v_harvest_qty_kg
+ 30          FROM   harvest_delivery
+ 31          WHERE  delivery_id = p_delivery_id
+ 32          FOR UPDATE;
+ 33      EXCEPTION
+ 34          WHEN NO_DATA_FOUND THEN
+ 35              RAISE e_delivery_not_found;
+ 36      END;
+ 37  
+ 38      UPDATE harvest_delivery
+ 39      SET    quality_grade = v_clean_grade
+ 40      WHERE  delivery_id   = p_delivery_id;
+ 41  
+ 42      p_out_net_qty_kg := fnc_calc_net_yield(v_harvest_qty_kg, p_loss_pct);
+ 43  
+ 44  EXCEPTION
+ 45      WHEN e_missing_id THEN
+ 46          ROLLBACK TO sp_before_grade_update;
+ 47          RAISE_APPLICATION_ERROR(
+ 48              -20121,
+ 49              'Invalid delivery_id: delivery_id cannot be NULL.'
+ 50          );
+ 51      WHEN e_invalid_grade THEN
+ 52          ROLLBACK TO sp_before_grade_update;
+ 53          RAISE_APPLICATION_ERROR(
+ 54              -20122,
+ 55              'Invalid quality grade: allowed values are GRADE_A, GRADE_B, STANDARD, REJECTED.'
+ 56          );
+ 57      WHEN e_delivery_not_found THEN
+ 58          ROLLBACK TO sp_before_grade_update;
+ 59          RAISE_APPLICATION_ERROR(
+ 60              -20123,
+ 61              'Harvest delivery not found for delivery_id ' || p_delivery_id || '.'
+ 62          );
+ 63      WHEN VALUE_ERROR THEN
+ 64          ROLLBACK TO sp_before_grade_update;
+ 65          RAISE_APPLICATION_ERROR(
+ 66              -20124,
+ 67              'Numeric or data conversion error in prc_update_delivery_grade.'
+ 68          );
+ 69      WHEN OTHERS THEN
+ 70          ROLLBACK TO sp_before_grade_update;
+ 71          RAISE_APPLICATION_ERROR(
+ 72              -20199,
+ 73              'Unexpected error in prc_update_delivery_grade: ' || SQLERRM
+ 74          );
+ 75  END prc_update_delivery_grade;
+ 76  /
+
+Procedure created.
+
+SQL> SHOW ERRORS PROCEDURE prc_update_delivery_grade;
+No errors.
+SQL> SPOOL OFF

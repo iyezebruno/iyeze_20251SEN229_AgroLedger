@@ -1,0 +1,57 @@
+SQL> @"plsql\functions\01_fnc_calc_net_yield.sql"
+SQL> /*
+SQL>   Name: IYEZE Bruno
+SQL>   Student ID: 20251SEN229
+SQL>   Group: I
+SQL>   Project: AgroLedger (iyeze_20251SEN229_agroLedger)
+SQL>   Container: I_20251SEN229_BRUNO_AGRO_DB
+SQL>   Script: plsql/functions/01_fnc_calc_net_yield.sql
+SQL> */
+SQL> 
+SQL> CREATE OR REPLACE FUNCTION fnc_calc_net_yield (
+  2      p_gross_qty_kg IN harvest_delivery.harvest_qty_kg%TYPE,
+  3      p_loss_pct     IN NUMBER DEFAULT 5
+  4  ) RETURN NUMBER IS
+  5      v_net_qty_kg NUMBER(12, 2);
+  6      e_invalid_qty  EXCEPTION;
+  7      e_invalid_loss EXCEPTION;
+  8  BEGIN
+  9      IF p_gross_qty_kg IS NULL OR p_gross_qty_kg < 0 THEN
+ 10          RAISE e_invalid_qty;
+ 11      END IF;
+ 12  
+ 13      IF p_loss_pct IS NULL OR p_loss_pct < 0 OR p_loss_pct >= 100 THEN
+ 14          RAISE e_invalid_loss;
+ 15      END IF;
+ 16  
+ 17      v_net_qty_kg := ROUND(p_gross_qty_kg * (1 - (p_loss_pct / 100)), 2);
+ 18      RETURN v_net_qty_kg;
+ 19  EXCEPTION
+ 20      WHEN e_invalid_qty THEN
+ 21          RAISE_APPLICATION_ERROR(
+ 22              -20001,
+ 23              'Invalid gross harvest quantity: must be a non-negative number.'
+ 24          );
+ 25      WHEN e_invalid_loss THEN
+ 26          RAISE_APPLICATION_ERROR(
+ 27              -20002,
+ 28              'Invalid loss percentage: must be between 0 (inclusive) and 100 (exclusive).'
+ 29          );
+ 30      WHEN VALUE_ERROR THEN
+ 31          RAISE_APPLICATION_ERROR(
+ 32              -20003,
+ 33              'Numeric conversion error while calculating net harvest yield.'
+ 34          );
+ 35      WHEN OTHERS THEN
+ 36          RAISE_APPLICATION_ERROR(
+ 37              -20099,
+ 38              'Unexpected error in fnc_calc_net_yield: ' || SQLERRM
+ 39          );
+ 40  END fnc_calc_net_yield;
+ 41  /
+
+Function created.
+
+SQL> SHOW ERRORS FUNCTION fnc_calc_net_yield;
+No errors.
+SQL> SPOOL OFF

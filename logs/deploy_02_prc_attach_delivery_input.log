@@ -1,0 +1,127 @@
+SQL> @"plsql\procedures\02_prc_attach_delivery_input.sql"
+SQL> /*
+SQL>   Name: IYEZE Bruno
+SQL>   Student ID: 20251SEN229
+SQL>   Group: I
+SQL>   Project: AgroLedger (iyeze_20251SEN229_agroLedger)
+SQL>   Container: I_20251SEN229_BRUNO_AGRO_DB
+SQL>   Script: plsql/procedures/02_prc_attach_delivery_input.sql
+SQL> */
+SQL> 
+SQL> CREATE OR REPLACE PROCEDURE prc_attach_delivery_input (
+  2      p_delivery_id      IN  delivery_input.delivery_id%TYPE,
+  3      p_input_id         IN  delivery_input.input_id%TYPE,
+  4      p_applied_qty_kg   IN  delivery_input.applied_qty_kg%TYPE,
+  5      p_out_total_applied OUT delivery_input.applied_qty_kg%TYPE,
+  6      p_out_intensity    OUT NUMBER
+  7  ) IS
+  8      v_harvest_qty_kg   harvest_delivery.harvest_qty_kg%TYPE;
+  9      v_input_count      NUMBER;
+ 10      v_existing_count   NUMBER;
+ 11      e_invalid_qty      EXCEPTION;
+ 12      e_missing_parent   EXCEPTION;
+ 13      v_err_detail       VARCHAR2(200);
+ 14  BEGIN
+ 15      SAVEPOINT sp_before_attach_input;
+ 16  
+ 17      IF p_applied_qty_kg IS NULL OR p_applied_qty_kg <= 0 THEN
+ 18          RAISE e_invalid_qty;
+ 19      END IF;
+ 20  
+ 21      IF p_delivery_id IS NULL THEN
+ 22          v_err_detail := 'delivery_id cannot be NULL';
+ 23          RAISE e_missing_parent;
+ 24      END IF;
+ 25  
+ 26      IF p_input_id IS NULL THEN
+ 27          v_err_detail := 'input_id cannot be NULL';
+ 28          RAISE e_missing_parent;
+ 29      END IF;
+ 30  
+ 31      BEGIN
+ 32          SELECT harvest_qty_kg
+ 33          INTO   v_harvest_qty_kg
+ 34          FROM   harvest_delivery
+ 35          WHERE  delivery_id = p_delivery_id;
+ 36      EXCEPTION
+ 37          WHEN NO_DATA_FOUND THEN
+ 38              v_err_detail := 'Delivery not found for delivery_id ' || p_delivery_id;
+ 39              RAISE e_missing_parent;
+ 40      END;
+ 41  
+ 42      SELECT COUNT(*)
+ 43      INTO   v_input_count
+ 44      FROM   input_item
+ 45      WHERE  input_id = p_input_id;
+ 46  
+ 47      IF v_input_count = 0 THEN
+ 48          v_err_detail := 'Input item not found for input_id ' || p_input_id;
+ 49          RAISE e_missing_parent;
+ 50      END IF;
+ 51  
+ 52      SELECT COUNT(*)
+ 53      INTO   v_existing_count
+ 54      FROM   delivery_input
+ 55      WHERE  delivery_id = p_delivery_id
+ 56        AND  input_id    = p_input_id;
+ 57  
+ 58      IF v_existing_count > 0 THEN
+ 59          UPDATE delivery_input
+ 60          SET    applied_qty_kg = applied_qty_kg + p_applied_qty_kg
+ 61          WHERE  delivery_id = p_delivery_id
+ 62            AND  input_id    = p_input_id
+ 63          RETURNING applied_qty_kg INTO p_out_total_applied;
+ 64      ELSE
+ 65          INSERT INTO delivery_input (
+ 66              delivery_id,
+ 67              input_id,
+ 68              applied_qty_kg
+ 69          ) VALUES (
+ 70              p_delivery_id,
+ 71              p_input_id,
+ 72              p_applied_qty_kg
+ 73          )
+ 74          RETURNING applied_qty_kg INTO p_out_total_applied;
+ 75      END IF;
+ 76  
+ 77      p_out_intensity := fnc_calc_input_intensity(p_out_total_applied, v_harvest_qty_kg);
+ 78  
+ 79  EXCEPTION
+ 80      WHEN e_invalid_qty THEN
+ 81          ROLLBACK TO sp_before_attach_input;
+ 82          RAISE_APPLICATION_ERROR(
+ 83              -20111,
+ 84              'Invalid applied quantity: applied_qty_kg must be greater than 0.'
+ 85          );
+ 86      WHEN e_missing_parent THEN
+ 87          ROLLBACK TO sp_before_attach_input;
+ 88          RAISE_APPLICATION_ERROR(
+ 89              -20112,
+ 90              'Foreign key validation failed: ' || v_err_detail || '.'
+ 91          );
+ 92      WHEN DUP_VAL_ON_INDEX THEN
+ 93          ROLLBACK TO sp_before_attach_input;
+ 94          RAISE_APPLICATION_ERROR(
+ 95              -20113,
+ 96              'Duplicate delivery_input entry detected for delivery_id ' || p_delivery_id || ' and input_id ' || p_input_id || '.'
+ 97          );
+ 98      WHEN VALUE_ERROR THEN
+ 99          ROLLBACK TO sp_before_attach_input;
+100          RAISE_APPLICATION_ERROR(
+101              -20114,
+102              'Numeric or data conversion error in prc_attach_delivery_input.'
+103          );
+104      WHEN OTHERS THEN
+105          ROLLBACK TO sp_before_attach_input;
+106          RAISE_APPLICATION_ERROR(
+107              -20199,
+108              'Unexpected error in prc_attach_delivery_input: ' || SQLERRM
+109          );
+110  END prc_attach_delivery_input;
+111  /
+
+Procedure created.
+
+SQL> SHOW ERRORS PROCEDURE prc_attach_delivery_input;
+No errors.
+SQL> SPOOL OFF
